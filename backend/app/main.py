@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from backend.app.core.config import settings
 from backend.app.core.database import db_manager, utc_now_iso
-from backend.app.services.ingestion.parser import ingest_dataset_file
+from backend.app.services.ingestion.parser import clear_previous_analysis_results, ingest_dataset_file
 from backend.app.services.normalization.engine import (
     CANONICAL_SCHEMA_FIELDS,
     normalize_dataset,
@@ -174,6 +174,14 @@ def get_overview_dashboard():
     }
 
 
+
+
+@app.post("/api/v1/session/clear-results")
+def clear_session_results_endpoint():
+    """Clears older uploaded files, cases, and conformance results while keeping all playbooks."""
+    return clear_previous_analysis_results()
+
+
 @app.post("/api/v1/ingestion/upload")
 async def upload_dataset_endpoint(
     file: UploadFile = File(...),
@@ -184,7 +192,10 @@ async def upload_dataset_endpoint(
     dataset_version: str = Form("1.0"),
     acquisition_date: Optional[str] = Form(None),
     license_info: str = Form("Academic Research / CC-BY-4.0"),
+    clear_previous: bool = Form(False),
 ):
+    if clear_previous:
+        clear_previous_analysis_results()
     content = await file.read()
     try:
         return ingest_dataset_file(

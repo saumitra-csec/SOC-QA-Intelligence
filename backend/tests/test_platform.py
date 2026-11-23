@@ -904,5 +904,52 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
         ]:
             self.assertIn(expected_inc, inc_types)
 
+    def test_24_fresh_results_session_reset_preserves_playbooks(self):
+        self.client.post("/api/v1/playbooks/institutional/seed")
+        pb_before = len(self.client.get("/api/v1/playbooks").json()["playbooks"])
+        self.assertGreaterEqual(pb_before, 347)
+
+        sample_a = json.dumps([
+            {
+                "case_id": "CASE-OLD-001",
+                "timestamp": "2026-11-20T10:00:00Z",
+                "activity": "Ingest & Parse Email Headers",
+                "playbook_step_id": "PHISH-S1",
+                "incident_type": "phishing",
+                "analyst_id": "ANL-01",
+                "evidence_reference": "EVD-OLD-1",
+            }
+        ]).encode("utf-8")
+        r1 = self.client.post(
+            "/api/v1/ingestion/upload",
+            files={"file": ("old_log.json", io.BytesIO(sample_a), "application/json")},
+            data={"category": "analyst_activity_logs", "dataset_name": "Old Log"},
+        )
+        self.assertEqual(r1.status_code, 200)
+
+        sample_b = json.dumps([
+            {
+                "case_id": "CASE-NEW-002",
+                "timestamp": "2026-11-23T10:00:00Z",
+                "activity": "Ingest & Parse Email Headers",
+                "playbook_step_id": "PHISH-S1",
+                "incident_type": "phishing",
+                "analyst_id": "ANL-02",
+                "evidence_reference": "EVD-NEW-1",
+            }
+        ]).encode("utf-8")
+        r2 = self.client.post(
+            "/api/v1/ingestion/upload",
+            files={"file": ("new_log.json", io.BytesIO(sample_b), "application/json")},
+            data={"category": "analyst_activity_logs", "dataset_name": "Fresh Log", "clear_previous": "true"},
+        )
+        self.assertEqual(r2.status_code, 200)
+        overview = self.client.get("/api/v1/dashboard/overview").json()
+        self.assertEqual(overview["metrics"]["total_datasets"], 1)
+        self.assertEqual(overview["recent_ingestion_activity"][0]["dataset_id"], r2.json()["dataset_id"])
+        # Playbooks remain completely preserved
+        pb_after = len(self.client.get("/api/v1/playbooks").json()["playbooks"])
+        self.assertEqual(pb_after, pb_before)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -543,3 +543,45 @@ def ingest_dataset_file(
         "associated_case_ids": sorted(associated_cases),
         "preview_records": records[:10],
     }
+
+
+def clear_previous_analysis_results() -> Dict[str, Any]:
+    """
+    Clears all previously uploaded datasets, normalized telemetry/analyst events,
+    cases, conformance runs, and validation results so each new upload yields
+    fresh results, while preserving all playbooks and institutional sources.
+    """
+    transient_tables = [
+        "deviation_findings",
+        "conformance_results",
+        "ai_assessments",
+        "human_review_records",
+        "evaluation_metrics",
+        "research_experiments",
+        "validation_results",
+        "processing_runs",
+        "case_event_associations",
+        "evidence_references",
+        "ground_truth_labels",
+        "analyst_activities",
+        "normalized_events",
+        "cases",
+        "raw_records",
+        "ingestion_jobs",
+        "schema_mappings",
+        "source_manifest",
+        "dataset_files",
+        "datasets",
+    ]
+    cleared_counts: Dict[str, int] = {}
+    with db_manager.connection() as conn:
+        for tbl in transient_tables:
+            row = conn.execute(f"SELECT COUNT(*) AS cnt FROM {tbl}").fetchone()
+            cleared_counts[tbl] = int(row["cnt"]) if row else 0
+            conn.execute(f"DELETE FROM {tbl}")
+        pb_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM playbooks").fetchone()["cnt"]
+    return {
+        "status": "cleared",
+        "cleared_records_by_table": cleared_counts,
+        "preserved_playbooks": int(pb_cnt),
+    }

@@ -585,8 +585,33 @@
       selectedPbId: PLAYBOOKS[0].playbook_id,
       page: 1,
       pageSize: 50,
+      batchCompleted: false,
       charts: { stqs: null, drift: null }
     };
+
+    function resetAnalysisSession(clearQueue = true) {
+      if (clearQueue) {
+        appState.queuedFiles = [];
+        renderQueuedFiles();
+      }
+      appState.analyzedFiles = [];
+      appState.cases = [];
+      appState.evals = [];
+      appState.rawEventsCount = 0;
+      appState.dqReport = null;
+      appState.batchHash = '';
+      appState.page = 1;
+      appState.batchCompleted = false;
+      if (appState.charts.stqs) { appState.charts.stqs.destroy(); appState.charts.stqs = null; }
+      if (appState.charts.drift) { appState.charts.drift.destroy(); appState.charts.drift = null; }
+      closeCaseDrawer();
+      const searchEl = document.getElementById('caseSearchInput');
+      if (searchEl) searchEl.value = '';
+      ['statusFilterSelect', 'attackFilterSelect', 'bandFilterSelect', 'analystFilterSelect'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = 'all';
+      });
+    }
 
     function toast(msg) {
       const box = document.getElementById('toastBox');
@@ -822,6 +847,9 @@
     async function addFilesToQueue(fileList) {
       const files = Array.from(fileList || []);
       if (!files.length) return;
+      if (appState.batchCompleted) {
+        resetAnalysisSession(true);
+      }
       for (const f of files) {
         const ext = (f.name.split('.').pop() || 'txt').toUpperCase();
         const text = await f.text();
@@ -870,6 +898,7 @@
     // Core Analysis Runner
     async function runBatchAnalysis() {
       if (!appState.queuedFiles.length) return;
+      resetAnalysisSession(false);
       const progWrap = document.getElementById('scanProgressWrap');
       const progBar = document.getElementById('scanProgressBar');
       const progPct = document.getElementById('scanProgressPct');
@@ -995,13 +1024,18 @@
       await new Promise((r) => setTimeout(r, 150));
       progWrap.classList.add('hidden');
 
+      appState.queuedFiles = [];
+      renderQueuedFiles();
+      appState.batchCompleted = true;
       renderResultsScreen();
       showScreen('results');
       switchResultTab('conformance');
-      toast(`Analyzed ${builtCases.length} cases (${totalEvents} events) from ${analyzedFiles.length} file(s).`);
+      toast(`Fresh results ready: ${builtCases.length} cases (${totalEvents} events) from ${analyzedFiles.length} file(s).`);
     }
 
     async function loadBuiltInSample() {
+      resetAnalysisSession(true);
+      appState.batchCompleted = true;
       appState.cases = JSON.parse(JSON.stringify(INITIAL_CASES));
       appState.evals = appState.cases.map(evaluateCaseSTQS);
       appState.rawEventsCount = appState.cases.reduce((acc, c) => acc + c.actions.length, 0);
@@ -1433,6 +1467,7 @@
 
       // Header buttons
       document.getElementById('brandHomeBtn').addEventListener('click', () => {
+        resetAnalysisSession(true);
         showScreen('home');
         switchHomeTab('upload');
       });
@@ -1444,6 +1479,7 @@
         }
       });
       document.getElementById('headerNewScanBtn').addEventListener('click', () => {
+        resetAnalysisSession(true);
         showScreen('home');
         switchHomeTab('upload');
       });
