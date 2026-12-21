@@ -167,7 +167,7 @@
       <div class="vt-card rounded-2xl p-5 sm:p-8 shadow-2xl shadow-black/70">
         <!-- Interactive Drop Window -->
         <div id="dropZone" class="drop-surface rounded-xl p-8 sm:p-10 text-center cursor-pointer">
-          <input id="fileInput" type="file" multiple accept=".json,.jsonl,.csv,.xes,.txt" class="hidden" />
+          <input id="fileInput" type="file" multiple accept=".json,.jsonl,.ndjson,.csv,.tsv,.xes,.txt" class="hidden" />
           <div class="w-16 h-16 mx-auto rounded-2xl bg-orange-500/15 border border-orange-500/40 flex items-center justify-center text-orange-400 mb-4">
             <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -177,7 +177,7 @@
           </div>
           <h2 class="text-lg font-bold text-orange-300">Drop SOC triage log files here</h2>
           <p class="text-xs sm:text-sm text-orange-200/70 mt-1">
-            Upload multiple <span class="font-mono text-orange-400">.json</span>, <span class="font-mono text-orange-400">.jsonl</span>, <span class="font-mono text-orange-400">.csv</span>, or <span class="font-mono text-orange-400">.xes</span> files together
+            Upload multiple <span class="font-mono text-orange-400">.json</span>, <span class="font-mono text-orange-400">.jsonl</span>, <span class="font-mono text-orange-400">.csv</span>, <span class="font-mono text-orange-400">.tsv</span>, or <span class="font-mono text-orange-400">.xes</span> files together
           </p>
           <div class="mt-5">
             <button id="browseFilesBtn" type="button" class="btn-outline px-5 py-2.5 rounded-lg text-xs uppercase tracking-wider">
@@ -220,6 +220,18 @@
           </button>
         </div>
 
+        <!-- Matching Engine Mode Selector (Strict Deterministic vs Dynamic Semantic) -->
+        <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-black/60 border border-orange-500/25 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="font-mono uppercase tracking-wider text-orange-400 font-semibold">Matching Engine:</span>
+            <span id="homeModeHint" class="text-orange-200/70">Tiered normalization, SOC synonyms, forensic artefacts &amp; auto-routing</span>
+          </div>
+          <div class="inline-flex rounded-lg border border-orange-500/35 overflow-hidden shrink-0">
+            <button type="button" id="modeBtnDynamic" class="px-3 py-1 font-mono font-bold text-[11px] bg-orange-500 text-black">Dynamic</button>
+            <button type="button" id="modeBtnStrict" class="px-3 py-1 font-mono font-bold text-[11px] bg-black text-orange-300 hover:text-orange-200">Strict</button>
+          </div>
+        </div>
+
         <!-- Scanning Progress Bar (brief visual feedback when Analyze is clicked) -->
         <div id="scanProgressWrap" class="hidden mt-4">
           <div class="flex items-center justify-between text-xs font-mono text-orange-400 mb-1.5">
@@ -259,7 +271,20 @@
   <!-- ==================== SCREEN 2: VIRUSTOTAL-STYLE ANALYSIS RESULTS ==================== -->
   <main id="screenResults" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
 
-    <!-- VirusTotal-Style Top Detection Summary Banner -->
+        <!-- Live Matching Mode & Column Mapping Banner -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-2.5 rounded-xl vt-card text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-mono uppercase tracking-wider text-orange-400 font-semibold">Engine Mode:</span>
+        <div class="inline-flex rounded-lg border border-orange-500/35 overflow-hidden">
+          <button type="button" id="resModeBtnDynamic" class="px-2.5 py-1 font-mono font-bold text-[11px] bg-orange-500 text-black">Dynamic</button>
+          <button type="button" id="resModeBtnStrict" class="px-2.5 py-1 font-mono font-bold text-[11px] bg-black text-orange-300 hover:text-orange-200">Strict</button>
+        </div>
+        <span id="resReviewQueueBadge" class="hidden px-2 py-0.5 rounded border border-orange-400 bg-orange-500/15 font-mono text-[11px] text-orange-300"></span>
+      </div>
+      <div id="resSchemaMapSummary" class="font-mono text-[11px] text-orange-200/75 truncate max-w-xl">Schema mapping: canonical</div>
+    </div>
+
+<!-- VirusTotal-Style Top Detection Summary Banner -->
     <section class="vt-card rounded-2xl p-5 sm:p-6">
       <div class="flex flex-col lg:flex-row lg:items-center gap-6">
         <!-- Left: Iconic Circular Score Ring -->
@@ -330,7 +355,10 @@
     <!-- VirusTotal-Style Horizontal Report Tabs -->
     <div class="flex items-center overflow-x-auto border-b border-orange-500/20">
       <button type="button" data-res-tab="conformance" class="res-tab vt-tab active">
-        Conformance (<span id="tabCaseCount">0</span>)
+        Cases (<span id="tabCaseCount">0</span>)
+      </button>
+      <button type="button" data-res-tab="events" class="res-tab vt-tab">
+        All Log Events (<span id="tabEventCount">0</span>)
       </button>
       <button type="button" data-res-tab="details" class="res-tab vt-tab">
         Drift &amp; Analysts
@@ -392,6 +420,41 @@
           <div class="flex items-center gap-2">
             <button id="prevPageBtn" type="button" class="btn-outline px-3 py-1 rounded text-xs">Prev</button>
             <button id="nextPageBtn" type="button" class="btn-outline px-3 py-1 rounded text-xs">Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- REPORT TAB 1B: ALL LOG EVENTS (Every Individual Ingested Row) -->
+    <section id="resTab-events" class="res-panel hidden space-y-4">
+      <div class="vt-card rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <input id="eventSearchInput" type="text" placeholder="Search all log events by case ID, analyst, step, activity, or note..." class="vt-input rounded-lg px-3 py-2 text-xs flex-1 min-w-[240px]" />
+        <span id="eventRatioBadge" class="text-xs font-mono text-orange-400">0 log events grouped into 0 cases</span>
+      </div>
+      <div class="vt-card rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-orange-500/20 bg-black/60 text-[11px] font-mono uppercase text-orange-400/80">
+                <th class="py-3 px-3">#</th>
+                <th class="py-3 px-3">Timestamp</th>
+                <th class="py-3 px-3">Case ID</th>
+                <th class="py-3 px-3">Analyst</th>
+                <th class="py-3 px-3">Step ID</th>
+                <th class="py-3 px-3">Activity</th>
+                <th class="py-3 px-3">Category</th>
+                <th class="py-3 px-3">Evidence / Note</th>
+              </tr>
+            </thead>
+            <tbody id="allEventsTableBody" class="divide-y divide-orange-500/10 text-xs"></tbody>
+          </table>
+        </div>
+        <div id="eventPaginationBar" class="hidden px-4 py-3 border-t border-orange-500/15 bg-black/40 flex items-center justify-between text-xs font-mono text-orange-300/80">
+          <span id="eventPaginationInfo">Showing 1–100 of 0</span>
+          <div class="flex items-center gap-2">
+            <button id="prevEventPageBtn" type="button" class="btn-outline px-3 py-1 rounded text-xs">Prev</button>
+            <button id="nextEventPageBtn" type="button" class="btn-outline px-3 py-1 rounded text-xs">Next</button>
           </div>
         </div>
       </div>
@@ -573,12 +636,18 @@
     const CASE_ID_RE = /^(?:CASE|SOC|INC|ALRT|TKT)-[A-Z0-9_-]{3,24}$/i;
 
     const appState = {
+      matchingMode: "dynamic",
+      detectedColumnMap: {},
+      reviewQueueCount: 0,
       screen: 'home',
       queuedFiles: [],          // { id, file, name, size, ext, text, hash }
       analyzedFiles: [],        // { name, ext, size, eventsCount, casesCount, hash }
       cases: [],                // evaluated case objects
       evals: [],                // cached evaluateCaseSTQS results
       rawEventsCount: 0,
+      rawEvents: [],
+      eventPage: 1,
+      eventPageSize: 100,
       dqReport: null,
       batchHash: '',
       activeResTab: 'conformance',
@@ -598,6 +667,10 @@
       appState.cases = [];
       appState.evals = [];
       appState.rawEventsCount = 0;
+      appState.rawEvents = [];
+      appState.eventPage = 1;
+      const evSearch = document.getElementById('eventSearchInput');
+      if (evSearch) evSearch.value = '';
       appState.dqReport = null;
       appState.batchHash = '';
       appState.page = 1;
@@ -649,6 +722,108 @@
       return ('local-' + (h >>> 0).toString(16).padStart(8, '0')).repeat(4).slice(0, 64);
     }
 
+    // ==================== DYNAMIC MATCHING, ARTEFACT EXTRACTION & AUTO-ROUTING ====================
+    const SOC_SYNONYM_MAP = (() => {
+      const clusters = [
+        ['contain', ['contain', 'containment', 'isolate', 'isolation', 'quarantine', 'quarantined', 'disconnect']],
+        ['block', ['block', 'blocked', 'blocking', 'blacklist', 'denylist', 'sinkhole', 'drop', 'ban']],
+        ['triage', ['triage', 'triaged', 'validate', 'validation', 'verify', 'verified', 'confirm', 'assess']],
+        ['escalate', ['escalate', 'escalation', 'handoff', 'handover', 'tier2', 'l2', 'incident_commander']],
+        ['hunt', ['hunt', 'hunting', 'pivot', 'scope', 'scoping', 'sweep', 'search', 'correlate']],
+        ['reset', ['reset', 'revoke', 'revoked', 'disable', 'disabled', 'invalidate', 'rotate', 'kill']],
+        ['close', ['close', 'closure', 'resolve', 'resolved', 'disposition', 'document', 'documented', 'complete']],
+        ['collect', ['collect', 'collection', 'acquire', 'preserve', 'preservation', 'capture', 'dump', 'extract']],
+        ['analyze', ['analyze', 'analyse', 'analysis', 'inspect', 'inspection', 'investigate', 'investigation', 'examine', 'sandbox']],
+        ['alert', ['alert', 'detection', 'event', 'incident', 'trigger', 'notification']],
+        ['host', ['host', 'endpoint', 'workstation', 'machine', 'device', 'server', 'asset']],
+        ['email', ['email', 'mail', 'message', 'phish', 'phishing', 'header', 'headers', 'sender', 'mailbox']],
+        ['account', ['account', 'user', 'identity', 'credential', 'credentials', 'login', 'logon', 'auth']],
+        ['malware', ['malware', 'binary', 'payload', 'executable', 'process', 'hash', 'trojan', 'ransomware', 'script']],
+        ['network', ['network', 'traffic', 'flow', 'dns', 'proxy', 'firewall', 'c2', 'beacon', 'exfiltration', 'ip', 'domain']],
+        ['remediate', ['remediate', 'remediation', 'eradicate', 'eradication', 'clean', 'purge', 'remove', 'patch', 'recover']]
+      ];
+      const m = {};
+      clusters.forEach(([canon, list]) => list.forEach((t) => { m[t] = canon; }));
+      return m;
+    })();
+    const STOP_WORDS = new Set(['a','an','the','of','to','for','in','on','at','by','with','and','or','from','into','is','are','was','were','be','as']);
+    const SHORTHAND_PB_MAP = {
+      'PB-PHISH': 'phishing', 'PB-PWSPRAY': 'password_spraying', 'PB-PSH': 'suspicious_powershell',
+      'PB-MAL': 'malware', 'PB-RANSOM': 'ransomware', 'PB-PRIV': 'privilege_escalation',
+      'PB-CRED': 'credential_access', 'PB-EXFIL': 'data_exfiltration', 'PB-LAT': 'lateral_movement',
+      'PB-C2': 'command_and_control', 'PB-BEC': 'business_email_compromise', 'PB-CLOUD': 'cloud_iam_abuse',
+      'PB-DDOS': 'ddos_attack', 'PB-SQLI': 'sql_injection', 'PB-INS': 'insider_threat',
+      'PB-CRYP': 'cryptojacking', 'PB-KERB': 'kerberoasting', 'PB-K8S': 'container_escape', 'PB-SUP': 'supply_chain_compromise'
+    };
+
+    function normActionText(txt) {
+      return String(txt || '').toLowerCase().replace(/[_-]+/g, ' ').replace(/[^a-z0-9\s]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function tokenizeSoc(txt) {
+      return normActionText(txt).split(' ').filter((t) => t.length > 1 && !STOP_WORDS.has(t)).map((t) => SOC_SYNONYM_MAP[t] || t);
+    }
+
+    function semanticSim(a, b) {
+      const na = normActionText(a), nb = normActionText(b);
+      if (!na || !nb) return 0;
+      if (na === nb) return 1.0;
+      const ta = tokenizeSoc(na), tb = tokenizeSoc(nb);
+      if (!ta.length || !tb.length) return 0;
+      const ca = {}, cb = {};
+      ta.forEach((t) => { ca[t] = (ca[t] || 0) + 1; });
+      tb.forEach((t) => { cb[t] = (cb[t] || 0) + 1; });
+      const keys = new Set([...Object.keys(ca), ...Object.keys(cb)]);
+      let dot = 0, ma = 0, mb = 0;
+      keys.forEach((k) => {
+        const va = ca[k] || 0, vb = cb[k] || 0;
+        dot += va * vb; ma += va * va; mb += vb * vb;
+      });
+      const cos = (ma && mb) ? dot / (Math.sqrt(ma) * Math.sqrt(mb)) : 0;
+      const sa = new Set(ta), sb = new Set(tb);
+      let inter = 0;
+      sa.forEach((t) => { if (sb.has(t)) inter++; });
+      const jacc = inter / (sa.size + sb.size - inter);
+      const smaller = sa.size <= sb.size ? sa : sb;
+      const larger = sa.size <= sb.size ? sb : sa;
+      let subsetBonus = 0;
+      if (smaller.size >= 2 && [...smaller].every((t) => larger.has(t))) subsetBonus = 0.14;
+      return Number(Math.min(1.0, 0.58 * cos + 0.30 * jacc + subsetBonus).toFixed(4));
+    }
+
+    function extractForensicArtefacts(text) {
+      const t = String(text || '');
+      if (!t.trim()) return [];
+      const out = [];
+      const pushMatches = (label, re) => {
+        const ms = [...new Set(t.match(re) || [])];
+        ms.forEach((v) => out.push(`${label}:${v}`));
+      };
+      pushMatches('IP', /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g);
+      pushMatches('HASH', /\b[a-fA-F0-9]{32,64}\b/g);
+      pushMatches('EMAIL', /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g);
+      pushMatches('CVE', /\bCVE-\d{4}-\d{4,7}\b/gi);
+      pushMatches('ATT&CK', /\bT\d{4}(?:\.\d{3})?\b/g);
+      pushMatches('REF', /\b(?:EVD|EVT|SIEM|EDR|KQL|SPL|INC|CASE|TKT|ALRT|SOC|PCAP)-[A-Z0-9_-]{2,24}\b/gi);
+      return out.slice(0, 8);
+    }
+
+    function autoClassifyCategory(rawCat, pbHint, actText, validCatsSet) {
+      const norm = normActionText(rawCat).replace(/\s+/g, '_');
+      if (norm && validCatsSet.has(norm)) return norm;
+      const pbUp = String(pbHint || '').toUpperCase();
+      for (const [pref, cat] of Object.entries(SHORTHAND_PB_MAP)) {
+        if (pbUp.startsWith(pref) && validCatsSet.has(cat)) return cat;
+      }
+      const query = `${rawCat || ''} ${pbHint || ''} ${actText || ''}`.trim();
+      let bestCat = 'phishing', bestSc = 0;
+      validCatsSet.forEach((cat) => {
+        const sc = semanticSim(query, cat.replace(/_/g, ' '));
+        if (sc > bestSc) { bestSc = sc; bestCat = cat; }
+      });
+      return bestSc >= 0.30 ? bestCat : 'phishing';
+    }
+
     function getRelevantPlaybooks(attackCat) {
       const equiv = {
         persistence_antiforensics: ['persistence_antiforensics', 'confirmed_malicious_cyber_activity', 'major_incident_response'],
@@ -660,26 +835,67 @@
     }
 
     function evaluateCaseAgainstPlaybook(c, pb) {
+      const mode = appState.matchingMode || 'dynamic';
       const mandatory = pb.steps.filter((s) => s.mandatory_status === 'mandatory');
       const allIds = pb.steps.map((s) => s.step_id);
       const validSet = new Set(allIds);
       const idxMap = {};
       allIds.forEach((id, i) => { idxMap[id] = i; });
+      const nameMap = {};
+      const normNameMap = {};
+      pb.steps.forEach((s) => {
+        nameMap[String(s.activity || '').toLowerCase()] = s.step_id;
+        normNameMap[normActionText(s.activity || '')] = s.step_id;
+      });
 
       const eqMap = CROSS_STEP_MAP[pb.playbook_id] || {};
       const obsSeq = [];
       const obsByStep = {};
+      const matchMetaByStep = {};
+      const reviewQueue = [];
 
       c.actions.forEach((a) => {
         const sid = a.step_id;
+        const actRaw = String(a.activity || '');
+        const actLow = actRaw.toLowerCase();
+        const actNorm = normActionText(actRaw);
+
         if (validSet.has(sid)) {
           obsSeq.push(sid);
           (obsByStep[sid] = obsByStep[sid] || []).push(a);
+          matchMetaByStep[sid] = { method: 'Exact ID', confidence: 1.0, review: false };
         } else if (eqMap[sid]) {
           eqMap[sid].forEach((mapped) => {
             if (obsSeq[obsSeq.length - 1] !== mapped) obsSeq.push(mapped);
             (obsByStep[mapped] = obsByStep[mapped] || []).push(a);
+            matchMetaByStep[mapped] = { method: 'Equiv Map', confidence: 0.98, review: false };
           });
+        } else if (nameMap[actLow]) {
+          const mapped = nameMap[actLow];
+          obsSeq.push(mapped);
+          (obsByStep[mapped] = obsByStep[mapped] || []).push(a);
+          matchMetaByStep[mapped] = { method: 'Exact Name', confidence: 0.95, review: false };
+        } else if (mode === 'dynamic' && actNorm && normNameMap[actNorm]) {
+          const mapped = normNameMap[actNorm];
+          obsSeq.push(mapped);
+          (obsByStep[mapped] = obsByStep[mapped] || []).push(a);
+          matchMetaByStep[mapped] = { method: 'Normalized', confidence: 0.92, review: false };
+        } else if (mode === 'dynamic' && actNorm) {
+          let bestStep = null, bestSc = 0;
+          pb.steps.forEach((s) => {
+            const sc = semanticSim(actRaw, s.activity || '');
+            if (sc > bestSc) { bestSc = sc; bestStep = s; }
+          });
+          if (bestStep && bestSc >= 0.78) {
+            obsSeq.push(bestStep.step_id);
+            (obsByStep[bestStep.step_id] = obsByStep[bestStep.step_id] || []).push(a);
+            matchMetaByStep[bestStep.step_id] = { method: `Semantic ${Math.round(bestSc * 100)}%`, confidence: bestSc, review: false };
+          } else if (bestStep && bestSc >= 0.62) {
+            obsSeq.push(sid || 'UNMAPPED');
+            reviewQueue.push({ rawActivity: actRaw, candidateStep: bestStep.step_id, candidateName: bestStep.activity, score: Math.round(bestSc * 100) });
+          } else {
+            obsSeq.push(sid || 'UNMAPPED');
+          }
         } else {
           obsSeq.push(sid || 'UNMAPPED');
         }
@@ -716,13 +932,15 @@
         let stateCode = 'performed';
         let evidence = matched[0]?.evidence || '';
         let note = matched[0]?.note || '';
+        const matchMeta = matchMetaByStep[s.step_id] || { method: matched.length ? 'Matched' : 'Unmatched', confidence: 0, review: false };
+        const artefacts = extractForensicArtefacts(`${note} ${evidence}`);
 
         if (matched.length > 0) {
           if (reordered.includes(s.step_id)) {
             stateCode = 'out_of_order'; stateLabel = 'Out of Order';
-          } else if (s.evidence_required.length > 0 && !evidence.trim()) {
+          } else if (s.evidence_required.length > 0 && !evidence.trim() && !(mode === 'dynamic' && artefacts.length > 0)) {
             stateCode = 'evidence_insufficient'; stateLabel = 'Missing Evidence';
-          } else if (!note.trim() || note.trim().length < 12) {
+          } else if (!note.trim() || (mode === 'strict' ? note.trim().length < 12 : (note.trim().length < 8 && artefacts.length === 0))) {
             stateCode = 'not_documented'; stateLabel = 'Insufficient Notes';
           }
         } else {
@@ -734,7 +952,7 @@
             stateCode = 'not_performed'; stateLabel = 'Skipped (Mandatory)';
           }
         }
-        return { ...s, stateCode, stateLabel, evidence, note };
+        return { ...s, stateCode, stateLabel, evidence, note, matchMethod: matchMeta.method, artefacts };
       });
 
       return {
@@ -749,22 +967,34 @@
         repeated,
         additional,
         premature,
+        reviewQueue,
         isConformant: skipped.length === 0 && reordered.length === 0 && repeated.length === 0 && additional.length === 0 && !premature,
         stepAudit
       };
     }
 
     function evaluateCaseSTQS(c) {
+      const mode = appState.matchingMode || 'dynamic';
       const relPbs = getRelevantPlaybooks(c.incident_category);
       const perPb = relPbs.map((pb) => evaluateCaseAgainstPlaybook(c, pb));
       const primary = perPb.find((r) => r.playbook_id === c.pinned_playbook) || perPb[0];
 
       const sConf = Number((perPb.reduce((a, b) => a + b.score100, 0) / perPb.length).toFixed(1));
       const totalActs = c.actions.length;
-      const withEv = c.actions.filter((a) => (a.evidence || '').trim().length > 0).length;
+      const withEv = c.actions.filter((a) => {
+        const hasPtr = (a.evidence || '').trim().length > 0;
+        if (hasPtr) return true;
+        return mode === 'dynamic' && extractForensicArtefacts(a.note || '').length > 0;
+      }).length;
       const evRatio = totalActs ? withEv / totalActs : 0;
       const sInv = Number(Math.max(0, Math.min(100, evRatio * 100 - primary.skipped.length * 18 - (primary.premature ? 25 : 0))).toFixed(1));
-      const goodDocs = c.actions.filter((a) => (a.evidence || '').trim() && (a.note || '').trim().length >= 16).length;
+      const goodDocs = c.actions.filter((a) => {
+        const n = (a.note || '').trim();
+        const ev = (a.evidence || '').trim();
+        if (mode === 'strict') return ev && n.length >= 16;
+        const arts = extractForensicArtefacts(`${n} ${ev}`);
+        return (arts.length >= 1 && (n.length >= 8 || ev)) || (ev && n.length >= 16);
+      }).length;
       const sDoc = totalActs ? Number(((goodDocs / totalActs) * 100).toFixed(1)) : 0;
       const stqs = Number((0.40 * sConf + 0.35 * sInv + 0.25 * sDoc).toFixed(1));
 
@@ -774,41 +1004,43 @@
       else if (stqs >= 85 && sConf >= 80 && sInv >= 85 && sDoc >= 80) { band = 'STQS-5'; label = 'Exemplary Triage'; }
       else if (stqs >= 70 && sConf >= 75) { band = 'STQS-4'; label = 'Sound Operational Triage'; }
 
-      return { caseObj: c, perPb, primary, sConf, sInv, sDoc, stqs, band, label };
+      return { caseObj: c, perPb, primary, sConf, sInv, sDoc, stqs, band, label, reviewQueue: primary.reviewQueue || [] };
     }
 
-    // Parse CSV / JSON / JSONL / XES safely
+    // Parse CSV / TSV / JSON / JSONL / NDJSON safely
     function parseLogFileText(fileName, text) {
       const lower = fileName.toLowerCase();
       if (lower.endsWith('.json')) {
         const parsed = JSON.parse(text);
         if (Array.isArray(parsed)) return parsed;
-        if (Array.isArray(parsed.events)) return parsed.events;
-        if (Array.isArray(parsed.records)) return parsed.records;
-        if (Array.isArray(parsed.actions)) return parsed.actions;
+        for (const k of ['events', 'records', 'actions', 'logs', 'data', 'items', 'rows', 'cases']) {
+          if (Array.isArray(parsed[k])) return parsed[k];
+        }
+        const firstArr = Object.values(parsed).find((v) => Array.isArray(v) && v.length && typeof v[0] === 'object');
+        if (firstArr) return firstArr;
         return [parsed];
       }
       if (lower.endsWith('.jsonl') || lower.endsWith('.ndjson')) {
         return text.split(/\r?\n/).filter((l) => l.trim()).map((l) => JSON.parse(l));
       }
-      // CSV fallback
+      const delim = lower.endsWith('.tsv') ? '\t' : ',';
       const lines = text.split(/\r?\n/).filter((l) => l.trim());
       if (lines.length < 2) return [];
-      const parseCsvRow = (line) => {
+      const parseDelimRow = (line) => {
         const out = []; let cur = ''; let inQ = false;
         for (let i = 0; i < line.length; i++) {
           const ch = line[i];
           if (ch === '"') { inQ = !inQ; continue; }
-          if (ch === ',' && !inQ) { out.push(cur.trim()); cur = ''; continue; }
+          if (ch === delim && !inQ) { out.push(cur.trim()); cur = ''; continue; }
           cur += ch;
         }
         out.push(cur.trim());
         return out;
       };
-      const hdrs = parseCsvRow(lines[0]).map((h) => h.toLowerCase());
+      const hdrs = parseDelimRow(lines[0]).map((h) => h.toLowerCase());
       const rows = [];
       for (let i = 1; i < lines.length; i++) {
-        const cols = parseCsvRow(lines[i]);
+        const cols = parseDelimRow(lines[i]);
         const obj = {};
         hdrs.forEach((h, idx) => { obj[h] = cols[idx] || ''; });
         rows.push(obj);
@@ -916,6 +1148,7 @@
       const grouped = {};
       const analyzedFiles = [];
       let totalEvents = 0;
+      const flatEvents = [];
       let missingMandatory = 0, invalidTs = 0, invalidCaseIds = 0, missingEv = 0, inconsistentCats = 0;
       const seenHashes = new Set();
       let duplicates = 0;
@@ -931,17 +1164,32 @@
         const fileCaseIds = new Set();
         rows.forEach((r, idx) => {
           totalEvents++;
-          const rawCid = r.case_id || '';
-          const cid = rawCid || `CASE-UP-${String(idx + 1).padStart(3, '0')}`;
+          const rawCid = r.case_id || r.caseId || r.CASE_ID || r.ticket_id || r.ticketid || r.incident_id || r.alert_id || '';
+          const cid = rawCid || `CASE-UP-${String(totalEvents).padStart(4, '0')}`;
           if (!rawCid || !CASE_ID_RE.test(cid)) invalidCaseIds++;
-          const rawTs = r.timestamp || r.normalized_utc_timestamp || '';
+          const rawTs = r.timestamp || r.normalized_utc_timestamp || r.eventtime || r.datetime || r.created_at || r.date || '';
           if (!rawTs) invalidTs++;
-          const act = r.activity || r.event_type || '';
+          const act = r.activity || r.action || r.step_name || r.triage_step || r.analyst_action || r.step || r.event_type || '';
           if (!act) missingMandatory++;
-          const ev = r.evidence_reference || r.evidence || '';
+          const ev = r.evidence_reference || r.evidence || r.artifact || r.artefact || r.evd_ref || r.evidence_id || '';
           if (!ev) missingEv++;
-          const catRaw = (r.incident_type || (fallbackCat === 'auto' ? 'phishing' : fallbackCat)).toLowerCase();
+          const rawCatLabel = r.incident_type || r.incident_category || r.category || r.attack_type || r.alert_type || r.threat_type || '';
+          const pbHint = r.playbook_id || r.playbook || '';
+          const catRaw = (rawCatLabel || (fallbackCat === 'auto' ? '' : fallbackCat)).toLowerCase();
+          const resolvedCat = validCats.has(catRaw)
+            ? catRaw
+            : (appState.matchingMode === 'dynamic'
+                ? autoClassifyCategory(rawCatLabel, pbHint, act, validCats)
+                : (fallbackCat === 'auto' ? 'phishing' : fallbackCat));
           if (!validCats.has(catRaw)) inconsistentCats++;
+
+          if (idx === 0) {
+            const cols = Object.keys(r);
+            appState.detectedColumnMap = {
+              headers: cols.length,
+              nonStandard: cols.filter((k) => !['case_id','timestamp','activity','incident_type','analyst_id','playbook_id','playbook_step_id','evidence_reference','outcome'].includes(k))
+            };
+          }
 
           const sig = `${cid}|${rawTs}|${r.playbook_step_id || r.step_id || ''}|${act}`;
           if (seenHashes.has(sig)) duplicates++;
@@ -949,17 +1197,21 @@
 
           fileCaseIds.add(cid);
           if (!grouped[cid]) grouped[cid] = [];
-          grouped[cid].push({
+          const evObj = {
+            row_num: totalEvents,
+            case_id: cid,
             ts: String(rawTs || `2026-11-21 10:${String(idx % 60).padStart(2, '0')} UTC`).replace('T', ' ').replace('Z', ' UTC'),
             step_id: r.playbook_step_id || r.step_id || 'UNMAPPED',
             activity: act || 'Analyst Action',
             evidence: ev,
-            note: r.note || r.justification_note || r.outcome || '',
-            incident_type: validCats.has(catRaw) ? catRaw : (fallbackCat === 'auto' ? 'phishing' : fallbackCat),
-            analyst: r.analyst_id ? `${r.analyst_id}${r.analyst_role ? ' (' + r.analyst_role + ')' : ''}` : (r.analyst || 'SOC Analyst'),
-            playbook_id: r.playbook_id || '',
+            note: r.justification_note || r.notes || r.note || r.analyst_note || r.analyst_notes || r.outcome || r.comment || r.disposition || r.verdict || '',
+            incident_type: resolvedCat,
+            analyst: r.analyst_id ? `${r.analyst_id}${r.analyst_role ? ' (' + r.analyst_role + ')' : ''}` : (r.analyst || r.owner || r.assignee || 'SOC Analyst'),
+            playbook_id: pbHint,
             source_system: r.source_system || qf.name
-          });
+          };
+          grouped[cid].push(evObj);
+          flatEvents.push(evObj);
         });
 
         analyzedFiles.push({
@@ -1001,6 +1253,7 @@
 
       appState.analyzedFiles = analyzedFiles;
       appState.rawEventsCount = totalEvents;
+      appState.rawEvents = flatEvents;
       appState.batchHash = await computeSha256(analyzedFiles.map((f) => f.hash).join(':'));
       appState.cases = builtCases;
       appState.evals = builtCases.map(evaluateCaseSTQS);
@@ -1038,7 +1291,13 @@
       appState.batchCompleted = true;
       appState.cases = JSON.parse(JSON.stringify(INITIAL_CASES));
       appState.evals = appState.cases.map(evaluateCaseSTQS);
-      appState.rawEventsCount = appState.cases.reduce((acc, c) => acc + c.actions.length, 0);
+      const sampleFlat = [];
+      let sNum = 0;
+      appState.cases.forEach((c) => c.actions.forEach((a) => {
+        sampleFlat.push({ row_num: ++sNum, case_id: c.case_id, ts: a.ts, step_id: a.step_id, activity: a.activity, evidence: a.evidence, note: a.note, incident_type: c.incident_category, analyst: c.analyst, source_system: 'built_in_7_case_benchmark.json' });
+      }));
+      appState.rawEvents = sampleFlat;
+      appState.rawEventsCount = sampleFlat.length;
       const sampleHash = await computeSha256(JSON.stringify(INITIAL_CASES));
       appState.batchHash = sampleHash;
       appState.analyzedFiles = [{
@@ -1070,6 +1329,7 @@
 
     // Render Results Screen
     function renderResultsScreen() {
+      updateModeBadges();
       const evals = appState.evals;
       const total = evals.length;
       const driftCount = evals.filter((e) => !e.primary.isConformant).length;
@@ -1092,7 +1352,7 @@
       document.getElementById('ringLabel').textContent = driftCount > 0 ? 'Drift Cases' : 'Clean';
 
       document.getElementById('verdictBadge').textContent = driftCount > 0 ? 'DRIFT DETECTED' : 'FULLY CONFORMANT';
-      document.getElementById('batchFilesSummary').textContent = `${appState.analyzedFiles.length} file(s) analyzed`;
+      document.getElementById('batchFilesSummary').textContent = `${appState.analyzedFiles.length} file(s) • ${appState.rawEventsCount.toLocaleString()} log events grouped into ${total.toLocaleString()} cases`;
       document.getElementById('verdictHeadline').textContent = driftCount > 0
         ? `${driftCount} of ${total} cases flagged for playbook drift`
         : `All ${total} cases conform to institutional defense playbooks`;
@@ -1111,6 +1371,8 @@
       document.getElementById('pillarDocBar').style.width = `${meanDoc}%`;
 
       document.getElementById('tabCaseCount').textContent = total;
+      document.getElementById('tabEventCount').textContent = appState.rawEventsCount.toLocaleString();
+      document.getElementById('eventRatioBadge').textContent = `${appState.rawEventsCount.toLocaleString()} log events grouped into ${total.toLocaleString()} cases (0 dropped)`;
       document.getElementById('tabFileCount').textContent = appState.analyzedFiles.length;
 
       // Populate dynamic filters
@@ -1125,8 +1387,42 @@
         uniqueAnls.map((a) => `<option value="${a}">${a}</option>`).join('');
 
       renderCaseTable();
+      renderAllEventsTable();
       renderFilesAndDQ();
       renderDetailsTables();
+    }
+
+    function renderAllEventsTable() {
+      const q = (document.getElementById('eventSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = appState.rawEvents.filter((ev) => !q || (ev.case_id + ' ' + ev.analyst + ' ' + ev.step_id + ' ' + ev.activity + ' ' + ev.note + ' ' + ev.incident_type).toLowerCase().includes(q));
+      const totalPages = Math.max(1, Math.ceil(filtered.length / appState.eventPageSize));
+      if (appState.eventPage > totalPages) appState.eventPage = 1;
+      const start = (appState.eventPage - 1) * appState.eventPageSize;
+      const items = filtered.slice(start, start + appState.eventPageSize);
+
+      const tbody = document.getElementById('allEventsTableBody');
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-10 text-center text-xs font-mono text-orange-300/65">No log events match your search.</td></tr>';
+      } else {
+        tbody.innerHTML = items.map((ev) => `
+          <tr class="hover:bg-orange-500/10 cursor-pointer event-case-row" data-case-id="${ev.case_id}">
+            <td class="py-2.5 px-3 font-mono text-orange-400/70">${ev.row_num}</td>
+            <td class="py-2.5 px-3 font-mono text-[11px] whitespace-nowrap">${ev.ts}</td>
+            <td class="py-2.5 px-3 font-mono font-bold text-orange-400 whitespace-nowrap">${ev.case_id}</td>
+            <td class="py-2.5 px-3 text-orange-200/85">${ev.analyst}</td>
+            <td class="py-2.5 px-3 font-mono text-orange-300">${ev.step_id}</td>
+            <td class="py-2.5 px-3 text-orange-100">${ev.activity}</td>
+            <td class="py-2.5 px-3 text-orange-300/85">${formatCategory(ev.incident_type)}</td>
+            <td class="py-2.5 px-3 text-orange-200/75 max-w-xs truncate">${ev.evidence ? `[${ev.evidence}] ` : ''}${ev.note || '—'}</td>
+          </tr>
+        `).join('');
+      }
+
+      const pBar = document.getElementById('eventPaginationBar');
+      pBar.classList.toggle('hidden', filtered.length <= appState.eventPageSize);
+      document.getElementById('eventPaginationInfo').textContent = `Showing ${filtered.length ? start + 1 : 0}–${Math.min(start + appState.eventPageSize, filtered.length)} of ${filtered.length.toLocaleString()} log events`;
+      document.getElementById('prevEventPageBtn').disabled = appState.eventPage <= 1;
+      document.getElementById('nextEventPageBtn').disabled = appState.eventPage >= totalPages;
     }
 
     function renderCaseTable() {
@@ -1413,14 +1709,20 @@
       document.getElementById('drawerStepsBody').innerHTML = ev.primary.stepAudit.map((s) => `
         <tr>
           <td class="py-2.5 px-3">
-            <div class="font-mono font-bold text-orange-400">${s.step_id}</div>
-            <div class="text-[11px] text-orange-200/80">${s.activity}</div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-mono font-bold text-orange-400">${s.step_id}</span>
+              <span class="px-1.5 py-0.5 rounded border border-orange-500/35 font-mono text-[10px] text-orange-300">${s.matchMethod || 'Exact ID'}</span>
+            </div>
+            <div class="text-[11px] text-orange-200/80 mt-0.5">${s.activity}</div>
           </td>
           <td class="py-2.5 px-3 font-mono text-[11px] uppercase">${s.mandatory_status}</td>
           <td class="py-2.5 px-3">
             <span class="px-2 py-0.5 rounded text-[11px] font-bold ${s.stateCode === 'performed' || s.stateCode === 'condition_not_met' ? 'bg-orange-500 text-black' : 'border border-orange-500 text-orange-400'}">${s.stateLabel}</span>
           </td>
-          <td class="py-2.5 px-3 font-mono text-[11px]">${s.evidence || 'None'}</td>
+          <td class="py-2.5 px-3 font-mono text-[11px]">
+            <div>${s.evidence || 'None'}</div>
+            ${s.artefacts && s.artefacts.length ? `<div class="mt-1 flex flex-wrap gap-1">${s.artefacts.map((a) => `<span class="px-1.5 py-0.5 rounded bg-orange-500/15 border border-orange-500/30 text-[10px] text-orange-300">${a}</span>`).join('')}</div>` : ''}
+          </td>
           <td class="py-2.5 px-3 text-[11px] text-orange-200/80">${s.note || 'No note recorded.'}</td>
         </tr>
       `).join('');
@@ -1587,12 +1889,86 @@
         toast(`Filtered cases for ${row.dataset.analyst}`);
       });
 
+      // All Log Events tab search, pagination & row drill-down
+      document.getElementById('eventSearchInput').addEventListener('input', () => {
+        appState.eventPage = 1;
+        renderAllEventsTable();
+      });
+      document.getElementById('prevEventPageBtn').addEventListener('click', () => {
+        if (appState.eventPage > 1) { appState.eventPage--; renderAllEventsTable(); }
+      });
+      document.getElementById('nextEventPageBtn').addEventListener('click', () => {
+        appState.eventPage++; renderAllEventsTable();
+      });
+      document.getElementById('allEventsTableBody').addEventListener('click', (e) => {
+        const row = e.target.closest('.event-case-row');
+        if (row) openCaseDrawer(row.dataset.caseId);
+      });
+
       // Playbook selector
       document.getElementById('pbSelector').addEventListener('change', (e) => {
         appState.selectedPbId = e.target.value;
         renderPlaybookReference();
       });
     });
+  
+    function updateModeBadges() {
+      const revCnt = (appState.evals || []).reduce((sum, e) => sum + ((e.reviewQueue && e.reviewQueue.length) || 0), 0);
+      appState.reviewQueueCount = revCnt;
+      const revBadge = document.getElementById('resReviewQueueBadge');
+      if (revBadge) {
+        if (revCnt > 0) {
+          revBadge.textContent = `${revCnt} borderline match(es) queued for review`;
+          revBadge.classList.remove('hidden');
+        } else {
+          revBadge.classList.add('hidden');
+        }
+      }
+      const mapSum = document.getElementById('resSchemaMapSummary');
+      if (mapSum) {
+        const ns = (appState.detectedColumnMap && appState.detectedColumnMap.nonStandard) || [];
+        mapSum.textContent = ns.length
+          ? `Auto-mapped ${ns.length} non-standard column(s): ${ns.slice(0, 4).join(', ')}${ns.length > 4 ? '...' : ''}`
+          : 'Schema mapping: canonical fields detected';
+      }
+    }
+
+    function setMatchingMode(mode) {
+      appState.matchingMode = mode === 'strict' ? 'strict' : 'dynamic';
+      const isDyn = appState.matchingMode === 'dynamic';
+      const activeCls = 'px-3 py-1 font-mono font-bold text-[11px] bg-orange-500 text-black';
+      const idleCls = 'px-3 py-1 font-mono font-bold text-[11px] bg-black text-orange-300 hover:text-orange-200';
+      [['modeBtnDynamic', 'modeBtnStrict'], ['resModeBtnDynamic', 'resModeBtnStrict']].forEach(([dId, sId]) => {
+        const dEl = document.getElementById(dId);
+        const sEl = document.getElementById(sId);
+        if (dEl && sEl) {
+          dEl.className = isDyn ? activeCls : idleCls;
+          sEl.className = !isDyn ? activeCls : idleCls;
+        }
+      });
+      const hint = document.getElementById('homeModeHint');
+      if (hint) {
+        hint.textContent = isDyn
+          ? 'Tiered normalization, SOC synonyms, forensic artefacts & auto-routing'
+          : 'Strict exact playbook_step_id & exact name lookup (baseline)';
+      }
+      if (appState.cases && appState.cases.length) {
+        appState.evals = appState.cases.map((c) => evaluateCaseSTQS(c));
+        updateModeBadges();
+        renderResultsScreen();
+        toast(`Switched to ${isDyn ? 'Dynamic Semantic' : 'Strict Deterministic'} matching`);
+      }
+    }
+
+    ['modeBtnDynamic', 'resModeBtnDynamic'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', () => setMatchingMode('dynamic'));
+    });
+    ['modeBtnStrict', 'resModeBtnStrict'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', () => setMatchingMode('strict'));
+    });
+
   </script>
 </body>
 </html>

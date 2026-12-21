@@ -2,6 +2,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -61,6 +62,8 @@ CASE_ID_CANDIDATE_TOKENS = (
     "caseid",
     "investigation_id",
     "incident_id",
+    "ticket_id",
+    "alert_id",
     "concept:name",
     "trace_id",
 )
@@ -98,6 +101,37 @@ DEFAULT_FIELD_SYNONYMS = {
     "receiver": "recipient",
     "org:resource": "analyst_id",
     "org:role": "analyst_role",
+    "ticket_id": "case_id",
+    "ticketid": "case_id",
+    "alert_id": "case_id",
+    "action": "activity",
+    "step": "activity",
+    "step_name": "activity",
+    "triage_step": "activity",
+    "analyst_action": "activity",
+    "category": "incident_type",
+    "attack_type": "incident_type",
+    "alert_type": "incident_type",
+    "threat_type": "incident_type",
+    "incident_category": "incident_type",
+    "analyst": "analyst_id",
+    "owner": "analyst_id",
+    "assignee": "analyst_id",
+    "notes": "outcome",
+    "justification_note": "outcome",
+    "analyst_note": "outcome",
+    "analyst_notes": "outcome",
+    "comment": "outcome",
+    "comments": "outcome",
+    "disposition": "outcome",
+    "verdict": "outcome",
+    "evidence": "evidence_reference",
+    "artifact": "evidence_reference",
+    "artefact": "evidence_reference",
+    "evd_ref": "evidence_reference",
+    "evidence_id": "evidence_reference",
+    "step_id": "playbook_step_id",
+    "playbook": "playbook_id",
 }
 
 
@@ -135,19 +169,79 @@ def parse_csv_bytes(text: str) -> Tuple[List[Dict[str, Any]], List[int]]:
     return records, malformed_rows
 
 
+
+
+def parse_tsv_bytes(text: str) -> Tuple[List[Dict[str, Any]], List[int]]:
+    """Parses tab-separated value (TSV) exports without discarding malformed rows."""
+    records: List[Dict[str, Any]] = []
+    malformed_rows: List[int] = []
+    reader = csv.reader(io.StringIO(text), delimiter="\t")
+    try:
+        headers = next(reader)
+    except StopIteration:
+        raise ValueError("TSV file contains no header row.")
+    headers = [h.strip() for h in headers]
+    if not any(headers):
+        raise ValueError("TSV header row contains no valid column names.")
+    expected_len = len(headers)
+    for idx, row in enumerate(reader, start=1):
+        if not any(cell.strip() for cell in row):
+            continue
+        if len(row) != expected_len:
+            malformed_rows.append(idx)
+            padded = (row + [""] * expected_len)[:expected_len]
+            rec = dict(zip(headers, padded))
+            rec["_malformed_reason"] = f"Column count mismatch: got {len(row)}, expected {expected_len}"
+            records.append(rec)
+        else:
+            records.append(dict(zip(headers, [c.strip() for c in row])))
+    return records, malformed_rows
+
+
+def parse_xlsx_bytes(content: bytes) -> Tuple[List[Dict[str, Any]], List[int]]:
+    """Parses Microsoft Excel (.xlsx) sheets into flat record dictionaries using openpyxl."""
+    import openpyxl
+
+    wb = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    ws = wb.active
+    rows_iter = ws.iter_rows(values_only=True)
+    try:
+        raw_headers = next(rows_iter)
+    except StopIteration:
+        wb.close()
+        raise ValueError("Excel workbook contains no header row.")
+    headers = [str(h).strip() if h is not None else "" for h in raw_headers]
+    if not any(headers):
+        wb.close()
+        raise ValueError("Excel header row contains no valid column names.")
+
+    records: List[Dict[str, Any]] = []
+    malformed: List[int] = []
+    for idx, row in enumerate(rows_iter, start=1):
+        vals = [("" if c is None else str(c).strip()) for c in row]
+        if not any(vals):
+            continue
+        padded = (vals + [""] * len(headers))[:len(headers)]
+        rec = {headers[i]: padded[i] for i in range(len(headers)) if headers[i]}
+        records.append(rec)
+    wb.close()
+    if not records:
+        raise ValueError("Excel workbook contains no data rows.")
+    return records, malformed
+
+
 def parse_json_bytes(text: str) -> Tuple[List[Dict[str, Any]], List[int]]:
     try:
         data = json.loads(text)
     except json.JSONDecodeError as exc:
         raise ValueError(f"Malformed JSON file: {exc}") from exc
     if isinstance(data, dict):
-        if "records" in data and isinstance(data["records"], list):
-            items = data["records"]
-        elif "events" in data and isinstance(data["events"], list):
-            items = data["events"]
-        elif "steps" in data and isinstance(data["steps"], list):
-            items = [data]
-        else:
+        items = None
+        for wrap_key in ("records", "events", "actions", "logs", "data", "items", "rows", "cases"):
+            if wrap_key in data and isinstance(data[wrap_key], list):
+                items = data[wrap_key]
+                break
+        if items is None:
             items = [data]
     elif isinstance(data, list):
         items = data
@@ -249,6 +343,124 @@ def parse_xes_bytes(text: str) -> Tuple[List[Dict[str, Any]], List[int]]:
     return records, malformed
 
 
+
+_ISO_TS_VAL_RE = re.compile(r"^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}")
+_CASE_VAL_RE = re.compile(r"^(?:CASE|SOC|INC|ALRT|TKT|TICKET)-[A-Z0-9_-]{2,24}$", re.IGNORECASE)
+_EVD_VAL_RE = re.compile(r"(?:EVD-|EVT-|SIEM-|EDR-|https?://|\b[a-f0-9]{32,64}\b|\b(?:\d{1,3}\.){3}\d{1,3}\b)", re.IGNORECASE)
+_TELEMETRY_ONLY_KEYS = {"command_line", "script_block_text", "process_image", "parent_image", "src_ip", "source_ip", "destination_ip", "event_id", "logon_type"}
+_ANALYST_KEYS = {"activity", "playbook_step_id", "analyst_id", "justification_note", "outcome", "action", "triage_step", "analyst_action"}
+
+
+def profile_schema_with_heuristics(records: List[Dict[str, Any]], category: str) -> Dict[str, Any]:
+    """
+    Profiles an arbitrary uploaded file's columns using both header synonym matching
+    and cell-value heuristics (ISO timestamps, case ID patterns, forensic indicators,
+    long free-text notes). Returns confidence scores and whether human confirmation
+    is recommended before normalization.
+    """
+    sample = records[:100]
+    all_fields: List[str] = []
+    seen = set()
+    for r in sample:
+        for k in r.keys():
+            if not k.startswith("_") and k not in seen:
+                seen.add(k)
+                all_fields.append(k)
+
+    column_profiles: List[Dict[str, Any]] = []
+    suggested_mapping: Dict[str, str] = {}
+    used_targets = set()
+
+    for col in all_fields:
+        low = col.lower().strip().replace(" ", "_").replace("-", "_")
+        non_empty = [str(r.get(col)).strip() for r in sample if r.get(col) not in (None, "")]
+        sample_vals = non_empty[:3]
+
+        target = None
+        confidence = 0.0
+        reason = "unmatched"
+
+        if low in CANONICAL_ANALYST_TARGETS:
+            target = low
+            confidence = 1.0
+            reason = "exact_canonical_header"
+        elif low in DEFAULT_FIELD_SYNONYMS:
+            target = DEFAULT_FIELD_SYNONYMS[low]
+            confidence = 0.92
+            reason = "header_synonym"
+        elif non_empty:
+            ts_hits = sum(1 for v in non_empty if _ISO_TS_VAL_RE.match(v)) / len(non_empty)
+            case_hits = sum(1 for v in non_empty if _CASE_VAL_RE.match(v)) / len(non_empty)
+            evd_hits = sum(1 for v in non_empty if _EVD_VAL_RE.search(v)) / len(non_empty)
+            avg_len = sum(len(v) for v in non_empty) / len(non_empty)
+            if ts_hits >= 0.7 and "timestamp" not in used_targets:
+                target, confidence, reason = "timestamp", round(0.75 + 0.2 * ts_hits, 2), "value_heuristic_iso_timestamp"
+            elif case_hits >= 0.6 and "case_id" not in used_targets:
+                target, confidence, reason = "case_id", round(0.72 + 0.2 * case_hits, 2), "value_heuristic_case_id_pattern"
+            elif evd_hits >= 0.4 and "evidence_reference" not in used_targets and avg_len < 120:
+                target, confidence, reason = "evidence_reference", round(0.65 + 0.2 * evd_hits, 2), "value_heuristic_forensic_indicator"
+            elif avg_len >= 32 and "outcome" not in used_targets:
+                target, confidence, reason = "outcome", 0.68, "value_heuristic_long_freetext_note"
+
+        if target:
+            suggested_mapping[col] = target
+            used_targets.add(target)
+        else:
+            suggested_mapping[col] = low
+
+        column_profiles.append(
+            {
+                "source_column": col,
+                "suggested_target": suggested_mapping[col],
+                "confidence": confidence,
+                "inference_reason": reason,
+                "non_empty_rate": round(len(non_empty) / max(len(sample), 1), 3),
+                "sample_values": sample_vals,
+            }
+        )
+
+    # Telemetry vs Analyst activity separation estimate
+    telemetry_rows = 0
+    analyst_rows = 0
+    mixed_rows = 0
+    for r in records:
+        present_low = {k.lower() for k, v in r.items() if v not in (None, "") and not k.startswith("_")}
+        has_tel = bool(present_low & _TELEMETRY_ONLY_KEYS)
+        has_ana = bool(present_low & _ANALYST_KEYS)
+        if has_ana and has_tel:
+            mixed_rows += 1
+        elif has_ana:
+            analyst_rows += 1
+        elif has_tel:
+            telemetry_rows += 1
+
+    low_conf_cols = [c["source_column"] for c in column_profiles if 0.0 < c["confidence"] < 0.85]
+    expected = CATEGORY_EXPECTED_FIELDS.get(category, [])
+    missing_expected = [ef for ef in expected if ef not in used_targets]
+
+    return {
+        "suggested_mapping": suggested_mapping,
+        "column_profiles": column_profiles,
+        "low_confidence_columns": low_conf_cols,
+        "missing_expected_fields": missing_expected,
+        "needs_human_confirmation": bool(low_conf_cols or missing_expected),
+        "telemetry_vs_analyst_breakdown": {
+            "total_records": len(records),
+            "analyst_activity_rows": analyst_rows,
+            "raw_telemetry_rows": telemetry_rows,
+            "mixed_rows": mixed_rows,
+            "unclassified_rows": max(0, len(records) - analyst_rows - telemetry_rows - mixed_rows),
+        },
+    }
+
+
+CANONICAL_ANALYST_TARGETS = {
+    "case_id", "activity", "timestamp", "incident_type", "analyst_id", "analyst_role",
+    "playbook_id", "playbook_version", "playbook_step_id", "activity_status",
+    "outcome", "source_system", "evidence_reference",
+}
+
+
 def infer_schema_details(records: List[Dict[str, Any]], category: str) -> Dict[str, Any]:
     all_fields = []
     seen = set()
@@ -276,12 +488,14 @@ def infer_schema_details(records: List[Dict[str, Any]], category: str) -> Dict[s
     mapped_targets = set(inferred_mapping.values())
     missing_expected = [ef for ef in expected if ef not in mapped_targets]
 
+    schema_profile = profile_schema_with_heuristics(records, category)
     return {
         "detected_fields": all_fields,
         "potential_timestamp_columns": ts_cols,
         "potential_case_id_columns": case_cols,
-        "inferred_schema_mapping": inferred_mapping,
+        "inferred_schema_mapping": schema_profile["suggested_mapping"],
         "missing_expected_fields": missing_expected,
+        "schema_profile": schema_profile,
     }
 
 
@@ -307,19 +521,24 @@ def ingest_dataset_file(
         )
 
     safe_name, file_format = validate_upload_constraints(filename, content)
-    encoding = detect_encoding(content)
-    text = content.decode(encoding, errors="replace")
-
-    if file_format == "csv":
-        records, malformed_rows = parse_csv_bytes(text)
-    elif file_format == "json":
-        records, malformed_rows = parse_json_bytes(text)
-    elif file_format in ("jsonl", "ndjson"):
-        records, malformed_rows = parse_jsonl_bytes(text)
-    elif file_format == "xes":
-        records, malformed_rows = parse_xes_bytes(text)
+    if file_format == "xlsx":
+        encoding = "binary/xlsx"
+        records, malformed_rows = parse_xlsx_bytes(content)
     else:
-        raise ValueError(f"Unsupported format: {file_format}")
+        encoding = detect_encoding(content)
+        text = content.decode(encoding, errors="replace")
+        if file_format == "csv":
+            records, malformed_rows = parse_csv_bytes(text)
+        elif file_format == "tsv":
+            records, malformed_rows = parse_tsv_bytes(text)
+        elif file_format == "json":
+            records, malformed_rows = parse_json_bytes(text)
+        elif file_format in ("jsonl", "ndjson"):
+            records, malformed_rows = parse_jsonl_bytes(text)
+        elif file_format == "xes":
+            records, malformed_rows = parse_xes_bytes(text)
+        else:
+            raise ValueError(f"Unsupported format: {file_format}")
 
     dataset_id = f"DS-{uuid.uuid4().hex[:8].upper()}"
     file_id = f"FILE-{uuid.uuid4().hex[:8].upper()}"

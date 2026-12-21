@@ -26,7 +26,7 @@ class Settings(BaseModel):
     )
     use_sqlite_fallback: bool = os.getenv("USE_SQLITE_FALLBACK", "true").lower() == "true"
     max_upload_size_bytes: int = int(os.getenv("MAX_UPLOAD_SIZE_BYTES", str(50 * 1024 * 1024)))
-    allowed_extensions: tuple = (".csv", ".json", ".jsonl", ".ndjson", ".xes")
+    allowed_extensions: tuple = (".csv", ".tsv", ".xlsx", ".json", ".jsonl", ".ndjson", ".xes")
     raw_storage_dir: Path = Path(os.getenv("RAW_STORAGE_DIR", str(ROOT_DIR / "data" / "raw")))
     normalized_storage_dir: Path = Path(
         os.getenv("NORMALIZED_STORAGE_DIR", str(ROOT_DIR / "data" / "normalized"))

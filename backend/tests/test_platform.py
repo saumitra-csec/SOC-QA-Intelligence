@@ -951,5 +951,154 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
         pb_after = len(self.client.get("/api/v1/playbooks").json()["playbooks"])
         self.assertEqual(pb_after, pb_before)
 
+    def test_25_schema_agnostic_tsv_xlsx_and_heuristic_profiling(self):
+        import openpyxl
+
+        # 1. Profile a non-standard SIEM TSV file
+        tsv_content = (
+            "ticket_id\teventtime\tcategory\taction\tanalyst\tartifact\tanalyst_notes\n"
+            "SOC-TSV-101\t2026-12-20T09:15:00Z\tPhishing\tInspect Email Headers\tANL-7\tEVD-HDR-99\tChecked SPF/DKIM from 198.51.100.42\n"
+        ).encode("utf-8")
+        r_prof = self.client.post(
+            "/api/v1/ingestion/profile-schema",
+            files={"file": ("siem_export.tsv", io.BytesIO(tsv_content), "text/tab-separated-values")},
+            data={"category": "analyst_activity_logs"},
+        )
+        self.assertEqual(r_prof.status_code, 200)
+        prof = r_prof.json()["profile"]
+        self.assertEqual(prof["suggested_mapping"]["ticket_id"], "case_id")
+        self.assertEqual(prof["suggested_mapping"]["action"], "activity")
+        self.assertEqual(prof["suggested_mapping"]["category"], "incident_type")
+        self.assertEqual(prof["suggested_mapping"]["artifact"], "evidence_reference")
+        self.assertEqual(prof["telemetry_vs_analyst_breakdown"]["analyst_activity_rows"], 1)
+
+        # 2. Ingest .tsv and .xlsx files directly
+        r_tsv = self.client.post(
+            "/api/v1/ingestion/upload",
+            files={"file": ("siem_export.tsv", io.BytesIO(tsv_content), "text/tab-separated-values")},
+            data={"category": "analyst_activity_logs", "dataset_name": "TSV Test"},
+        )
+        self.assertEqual(r_tsv.status_code, 200)
+        self.assertEqual(r_tsv.json()["summary"]["accepted_count"], 1)
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(["case_id", "timestamp", "activity", "analyst_id", "evidence_reference"])
+        ws.append(["SOC-XLSX-201", "2026-12-20T10:00:00Z", "Ingest & Parse Email Headers", "ANL-8", "EVD-XLSX-1"])
+        buf = io.BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        r_xlsx = self.client.post(
+            "/api/v1/ingestion/upload",
+            files={"file": ("triage_sheet.xlsx", buf, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+            data={"category": "analyst_activity_logs", "dataset_name": "XLSX Test"},
+        )
+        self.assertEqual(r_xlsx.status_code, 200)
+        self.assertEqual(r_xlsx.json()["file_format"], "xlsx")
+        self.assertEqual(r_xlsx.json()["summary"]["accepted_count"], 1)
+
+    def test_26_dynamic_tiered_matching_and_strict_vs_dynamic_toggle(self):
+        from backend.app.core.database import db_manager
+
+        cid = "CASE-DYN-001"
+        self.client.post("/api/v1/playbooks/institutional/seed")
+        r_case = self.client.post(
+            "/api/v1/cases",
+            json={
+                "case_id": cid,
+                "incident_category": "phishing",
+                "playbook_id": "PB-PHISH-001",
+                "playbook_version": "1.0",
+                "case_status": "closed_true_positive",
+            },
+        )
+        self.assertEqual(r_case.status_code, 200)
+
+        with db_manager.connection() as conn:
+            pb_steps = conn.execute(
+                "SELECT step_id, step_name FROM playbook_steps WHERE playbook_version_id = 'PB-PHISH-001@1.0' ORDER BY step_order ASC"
+            ).fetchall()
+        self.assertGreaterEqual(len(pb_steps), 3)
+
+        # Upload & normalize real records with missing playbook_step_id and extra commas in activity names
+        payload = [
+            {
+                "case_id": cid,
+                "timestamp": f"2026-12-20T11:0{idx}:00Z",
+                "activity": s["step_name"].replace(" ", ", ", 1),
+                "incident_type": "phishing",
+                "analyst_id": "ANL-DYN",
+                "playbook_id": "PB-PHISH-001",
+                "playbook_step_id": "",
+                "outcome": f"Blocked IP 198.51.100.{idx+10}",
+                "evidence_reference": f"EVD-DYN-{idx+1}",
+            }
+            for idx, s in enumerate(pb_steps)
+        ]
+        r_up = self.client.post(
+            "/api/v1/ingestion/upload",
+            files={"file": ("dynamic_phish.json", io.BytesIO(json.dumps(payload).encode("utf-8")), "application/json")},
+            data={"category": "analyst_activity_logs", "dataset_name": "Dynamic Match Test"},
+        )
+        self.assertEqual(r_up.status_code, 200)
+        ds_id = r_up.json()["dataset_id"]
+        r_norm = self.client.post(
+            "/api/v1/normalization/run",
+            json={"dataset_id": ds_id, "target_schema_type": "analyst_activity", "field_mapping": {}},
+        )
+        self.assertEqual(r_norm.status_code, 200)
+
+        r_strict = self.client.post(f"/api/v1/process-mining/conformance/{cid}?matching_mode=strict")
+        r_dyn = self.client.post(f"/api/v1/process-mining/conformance/{cid}?matching_mode=dynamic")
+        self.assertEqual(r_strict.status_code, 200)
+        self.assertEqual(r_dyn.status_code, 200)
+        strict_data = r_strict.json()
+        dyn_data = r_dyn.json()
+        self.assertEqual(strict_data["matching_mode"], "strict")
+        self.assertEqual(dyn_data["matching_mode"], "dynamic")
+        self.assertGreater(len(strict_data["additional_activities"]), 0)
+        self.assertEqual(len(dyn_data["additional_activities"]), 0)
+        self.assertGreater(dyn_data["fitness"], strict_data["fitness"])
+        self.assertIn("normalized_text", dyn_data["match_method_counts"])
+
+    def test_27_forensic_artefact_extraction_and_rubric_grading(self):
+        from backend.app.services.process_mining.dynamic_matcher import extract_forensic_artefacts
+
+        arts = extract_forensic_artefacts(
+            "Observed C2 beacon to 203.0.113.55 (T1071.001) with SHA256 "
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa and EVD-SIEM-404"
+        )
+        self.assertIn("203.0.113.55", arts.get("ip_addresses", []))
+        self.assertIn("T1071.001", arts.get("mitre_techniques", []))
+        self.assertEqual(len(arts.get("sha256_hashes", [])), 1)
+        self.assertIn("EVD-SIEM-404", arts.get("evidence_or_ticket_ids", []))
+
+        # Rubric-grade CASE-DYN-001 (AI remains disabled by default; uses deterministic forensic rubric)
+        r_rub = self.client.post("/api/v1/ai/rubric-grade/CASE-DYN-001")
+        self.assertEqual(r_rub.status_code, 200)
+        rub = r_rub.json()
+        self.assertFalse(rub["ai_module_enabled"])
+        self.assertGreaterEqual(rub["graded_steps_count"], 3)
+        self.assertEqual(rub["graded_steps"][0]["grader_engine"], "deterministic_forensic_rubric")
+        self.assertEqual(rub["graded_steps"][0]["verdict"], "satisfied")
+        self.assertGreaterEqual(rub["graded_steps"][0]["artefact_count"], 1)
+
+    def test_28_dynamic_playbook_auto_routing(self):
+        r1 = self.client.post(
+            "/api/v1/playbooks/classify-incident",
+            json={"hint_text": "Malware Alert", "playbook_id_hint": "PB-MAL-001"},
+        )
+        self.assertEqual(r1.status_code, 200)
+        self.assertEqual(r1.json()["incident_category"], "malware")
+        self.assertEqual(r1.json()["method"], "shorthand_playbook_prefix")
+
+        r2 = self.client.post(
+            "/api/v1/playbooks/classify-incident",
+            json={"hint_text": "Privilege Escalation", "playbook_id_hint": "PB-PRIV-001"},
+        )
+        self.assertEqual(r2.status_code, 200)
+        self.assertEqual(r2.json()["incident_category"], "privilege_escalation")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

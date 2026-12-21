@@ -10,6 +10,13 @@ from abc import ABC, abstractmethod
 from collections import Counter
 from typing import Any, Dict, List, Optional
 from backend.app.core.database import db_manager, utc_now_iso
+from backend.app.services.process_mining.dynamic_matcher import (
+    build_step_idf,
+    classify_incident_category,
+    evaluate_note_substantiveness,
+    extract_forensic_artefacts,
+    match_activity_to_playbook_step,
+)
 
 try:
     import pm4py as _pm4py_lib
@@ -46,6 +53,7 @@ class PM4PyServiceContract(ABC):
         playbook_version_id: Optional[str] = None,
         allow_unreviewed: bool = False,
         active_conditions: Optional[List[str]] = None,
+        matching_mode: str = "strict",
     ) -> Dict[str, Any]:
         """
         Performs token-based replay and optimal trace alignment against the reference Petri net,
@@ -295,6 +303,7 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
         playbook_version_id: Optional[str] = None,
         allow_unreviewed: bool = False,
         active_conditions: Optional[List[str]] = None,
+        matching_mode: str = "strict",
     ) -> Dict[str, Any]:
         """
         Executes token-based replay & trace alignment between observed analyst_activities for case_id
@@ -351,8 +360,11 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
         step_name_to_id = {s["step_name"].lower(): s["step_id"] for s in expected_steps}
         alt_to_step_id = {}
         for s in expected_steps:
-            for alt in json.loads(s["permitted_alternative_actions_json"] or "[]"):
+            alts_parsed = json.loads(s["permitted_alternative_actions_json"] or "[]")
+            s["_alts_list"] = alts_parsed
+            for alt in alts_parsed:
                 alt_to_step_id[alt.lower()] = s["step_id"]
+        step_idf = build_step_idf(expected_steps) if (matching_mode or "strict").lower() == "dynamic" else None
 
         # Cross-playbook semantic step correspondence (maps canonical benchmark steps to equivalent
         # institutional playbook steps of the same attack type when replaying across multiple playbooks)
@@ -421,27 +433,55 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
         target_pb_id = ver_row["playbook_id"]
         equiv_map = CROSS_PLAYBOOK_STEP_EQUIVALENCE.get(target_pb_id, {})
 
+        norm_mode = "dynamic" if (matching_mode or "strict").lower() == "dynamic" else "strict"
         observed_step_seq: List[str] = []
         observed_record_ids: List[str] = []
         observed_rows_expanded: List[Dict[str, Any]] = []
+        step_match_provenance: List[Dict[str, Any]] = []
+        human_review_queue: List[Dict[str, Any]] = []
+        match_method_counts: Counter = Counter()
+
         for r in obs_rows:
             sid = r["playbook_step_id"]
-            act_low = (r["activity"] or "").lower()
-            if sid in all_valid_ids:
-                observed_step_seq.append(sid)
-                observed_record_ids.append(r["activity_record_id"])
-                observed_rows_expanded.append(dict(r))
-            elif sid in equiv_map:
-                for mapped_sid in equiv_map[sid]:
+            act_str = r["activity"] or ""
+            mres = match_activity_to_playbook_step(
+                sid=sid,
+                activity=act_str,
+                expected_steps=expected_steps,
+                all_valid_ids=all_valid_ids,
+                equiv_map=equiv_map,
+                step_name_to_id=step_name_to_id,
+                alt_to_step_id=alt_to_step_id,
+                matching_mode=norm_mode,
+                idf=step_idf,
+            )
+            match_method_counts[mres["match_method"]] += 1
+            prov_entry = {
+                "activity_record_id": r["activity_record_id"],
+                "raw_activity": act_str,
+                "raw_step_id": sid,
+                "resolved_step_ids": mres["resolved_step_ids"],
+                "match_method": mres["match_method"],
+                "confidence": mres["confidence"],
+                "needs_human_review": mres["needs_human_review"],
+                "candidate_step_id": mres.get("candidate_step_id"),
+                "candidate_step_name": mres.get("candidate_step_name"),
+            }
+            step_match_provenance.append(prov_entry)
+            if mres["needs_human_review"]:
+                human_review_queue.append(prov_entry)
+
+            if mres["match_method"] == "cross_playbook_equiv":
+                for mapped_sid in mres["resolved_step_ids"]:
                     if mapped_sid not in observed_step_seq or mapped_sid != observed_step_seq[-1]:
                         observed_step_seq.append(mapped_sid)
                         observed_record_ids.append(r["activity_record_id"])
                         observed_rows_expanded.append(dict(r))
             else:
-                resolved = step_name_to_id.get(act_low) or alt_to_step_id.get(act_low) or (sid or r["activity"])
-                observed_step_seq.append(resolved)
-                observed_record_ids.append(r["activity_record_id"])
-                observed_rows_expanded.append(dict(r))
+                for mapped_sid in mres["resolved_step_ids"]:
+                    observed_step_seq.append(mapped_sid)
+                    observed_record_ids.append(r["activity_record_id"])
+                    observed_rows_expanded.append(dict(r))
 
         obs_counts = Counter(observed_step_seq)
 
@@ -718,6 +758,10 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
             "deviation_count": len(deviations_to_insert),
             "step_evaluations": step_evaluations,
             "step_evaluation_counts": dict(state_summary),
+            "matching_mode": norm_mode,
+            "match_method_counts": dict(match_method_counts),
+            "step_match_provenance": step_match_provenance,
+            "human_review_queue": human_review_queue,
             "conformance_engine": conformance_engine,
             "pm4py_available": PM4PY_AVAILABLE,
             "native_pm4py_diagnostics": alignment_diagnostics,
@@ -725,7 +769,7 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
         }
 
 
-    def evaluate_case_standardized_triage_scale(self, case_id: str) -> Dict[str, Any]:
+    def evaluate_case_standardized_triage_scale(self, case_id: str, matching_mode: str = "strict") -> Dict[str, Any]:
         """
         Compares a single case against ALL playbooks of its relevant attack type (incident_category)
         and computes the Standardized Triage Quality Scale (STQS v1.0):
@@ -748,8 +792,25 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
             ).fetchall()
 
         case_dict = dict(c_row)
+        norm_mode = "dynamic" if (matching_mode or "strict").lower() == "dynamic" else "strict"
         incident_cat = case_dict["incident_category"]
+        routing_info = {"incident_category": incident_cat, "confidence": 1.0, "method": "explicit_case_category"}
         relevant_pbs = get_relevant_playbooks_for_attack_type(incident_cat)
+        if not relevant_pbs and norm_mode == "dynamic":
+            with db_manager.connection() as conn:
+                all_cats = [
+                    r["incident_type"]
+                    for r in conn.execute("SELECT DISTINCT incident_type FROM playbooks").fetchall()
+                    if r["incident_type"]
+                ]
+            act_summary = " ".join((r["activity"] or "") for r in obs_rows[:6])
+            routing_info = classify_incident_category(
+                hint_text=f"{incident_cat} {act_summary}",
+                available_categories=all_cats,
+                playbook_id_hint=case_dict.get("playbook_id"),
+            )
+            incident_cat = routing_info["incident_category"]
+            relevant_pbs = get_relevant_playbooks_for_attack_type(incident_cat)
         if not relevant_pbs:
             raise ValueError(f"No playbooks found for attack type '{incident_cat}'.")
 
@@ -766,6 +827,7 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
                 case_id=case_id,
                 playbook_version_id=pb_ver_id,
                 allow_unreviewed=True,
+                matching_mode=norm_mode,
             )
             pb_score = round((0.70 * conf["fitness"] + 0.30 * conf["precision"]) * 100.0, 2)
             conformance_scores.append(pb_score)
@@ -804,6 +866,7 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
                 case_id=case_id,
                 playbook_version_id=primary_conf_result["playbook_version_id"],
                 allow_unreviewed=True,
+                matching_mode=norm_mode,
             )
 
         # Axis 1: Cross-Playbook Process Conformance Score (0..100)
@@ -822,6 +885,8 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
 
         # Axis 3: Documentation & Justification Quality Score (0..100)
         substantive_docs = 0
+        extracted_artefacts_all: Dict[str, set] = {}
+        note_evaluations = []
         for r in obs_rows:
             orig = json.loads(r["original_fields_json"] or "{}")
             note = str(
@@ -830,10 +895,26 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
                 or r["outcome"]
                 or ""
             ).strip()
-            # Substantive documentation requires >= 22 characters and not a generic 1-2 word stub
-            has_evd_ptr = bool((r["evidence_reference"] or "").strip())
-            if has_evd_ptr and len(note) >= 16 and note.lower() not in ("unverified stub", "done", "ok", "checked", "completed"):
+            evd_ref = (r["evidence_reference"] or "").strip()
+            ne = evaluate_note_substantiveness(
+                note=note,
+                evidence_ref=evd_ref,
+                step_name=r["activity"] or "",
+                mode=norm_mode,
+            )
+            if ne["is_substantive"]:
                 substantive_docs += 1
+            for k, vals in ne["artefacts"].items():
+                extracted_artefacts_all.setdefault(k, set()).update(vals)
+            note_evaluations.append(
+                {
+                    "activity_record_id": r["activity_record_id"],
+                    "verdict": ne["verdict"],
+                    "artefact_count": ne["artefact_count"],
+                    "artefacts": ne["artefacts"],
+                    "step_relevance": ne["step_relevance"],
+                }
+            )
         s_doc = round((substantive_docs / total_obs) * 100.0, 2) if total_obs > 0 else 0.0
 
         # Transparent Standardized Triage Quality Index (0..100)
@@ -870,11 +951,17 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
             "standardized_triage_quality_index": stqs_index,
             "stqs_band_code": band_code,
             "stqs_band_label": band_label,
+            "matching_mode": norm_mode,
+            "playbook_routing": routing_info,
+            "extracted_artefacts": {k: sorted(v) for k, v in extracted_artefacts_all.items()},
+            "human_review_queue": primary_conf_result.get("human_review_queue", []) if primary_conf_result else [],
+            "match_method_counts": primary_conf_result.get("match_method_counts", {}) if primary_conf_result else {},
+            "note_evaluations": note_evaluations,
             "scale_formula": "I_STQS = 0.40 * S_conf + 0.35 * S_inv + 0.25 * S_doc (Orthogonal axes always reported separately)",
             "per_playbook_conformance": per_playbook_results,
         }
 
-    def evaluate_all_cases_standardized_triage_scale(self) -> Dict[str, Any]:
+    def evaluate_all_cases_standardized_triage_scale(self, matching_mode: str = "strict") -> Dict[str, Any]:
         """
         Evaluates all cases in the workspace against all playbooks of each case's relevant attack type,
         returning the complete Standardized Triage Quality Scale (STQS) table and band distribution.
@@ -889,7 +976,7 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
         by_attack_type: Dict[str, List[float]] = {}
 
         for r in case_rows:
-            ev = self.evaluate_case_standardized_triage_scale(r["case_id"])
+            ev = self.evaluate_case_standardized_triage_scale(r["case_id"], matching_mode=matching_mode)
             results.append(ev)
             band_counts[ev["stqs_band_code"]] += 1
             by_attack_type.setdefault(ev["incident_category"], []).append(

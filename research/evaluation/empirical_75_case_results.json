@@ -1,6 +1,6 @@
 {
-  "experiment_id": "EXP-72D63CC6",
-  "executed_at": "2026-11-23T08:01:59Z",
+  "experiment_id": "EXP-006F1077",
+  "executed_at": "2026-12-21T13:07:10Z",
   "total_cases_evaluated": 75,
   "confusion_matrix": {
     "tp": 30,

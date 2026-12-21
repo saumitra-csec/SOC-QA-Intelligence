@@ -62,7 +62,7 @@ RELATIONAL_TABLES_DDL = [
         dataset_id TEXT NOT NULL,
         original_filename TEXT NOT NULL,
         stored_raw_path TEXT NOT NULL,
-        file_format TEXT NOT NULL CHECK (file_format IN ('csv', 'json', 'jsonl', 'ndjson', 'xes')),
+        file_format TEXT NOT NULL CHECK (file_format IN ('csv', 'tsv', 'xlsx', 'json', 'jsonl', 'ndjson', 'xes')),
         file_size_bytes INTEGER NOT NULL,
         encoding TEXT NOT NULL DEFAULT 'utf-8',
         sha256_checksum TEXT NOT NULL,

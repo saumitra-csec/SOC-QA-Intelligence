@@ -8,7 +8,20 @@ from pydantic import BaseModel
 
 from backend.app.core.config import settings
 from backend.app.core.database import db_manager, utc_now_iso
-from backend.app.services.ingestion.parser import clear_previous_analysis_results, ingest_dataset_file
+from backend.app.services.ingestion.parser import (
+    clear_previous_analysis_results,
+    ingest_dataset_file,
+    parse_csv_bytes,
+    parse_json_bytes,
+    parse_jsonl_bytes,
+    parse_tsv_bytes,
+    parse_xes_bytes,
+    parse_xlsx_bytes,
+    profile_schema_with_heuristics,
+    detect_encoding,
+)
+from backend.app.services.process_mining.dynamic_matcher import classify_incident_category
+from backend.app.core.security import validate_upload_constraints
 from backend.app.services.normalization.engine import (
     CANONICAL_SCHEMA_FIELDS,
     normalize_dataset,
@@ -388,9 +401,15 @@ def serve_standalone_ui():
 
 
 @app.post("/api/v1/process-mining/conformance/{case_id}")
-def check_case_conformance_endpoint(case_id: str, playbook_version_id: Optional[str] = None):
+def check_case_conformance_endpoint(
+    case_id: str,
+    playbook_version_id: Optional[str] = None,
+    matching_mode: str = "strict",
+):
     try:
-        return pm4py_service.check_conformance_alignments(case_id, playbook_version_id)
+        return pm4py_service.check_conformance_alignments(
+            case_id, playbook_version_id, matching_mode=matching_mode
+        )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -472,14 +491,14 @@ def compare_playbooks_endpoint(
 
 
 @app.get("/api/v1/cases/standardized-triage-scale/all")
-def get_all_cases_stqs_endpoint():
-    return pm4py_service.evaluate_all_cases_standardized_triage_scale()
+def get_all_cases_stqs_endpoint(matching_mode: str = "strict"):
+    return pm4py_service.evaluate_all_cases_standardized_triage_scale(matching_mode=matching_mode)
 
 
 @app.get("/api/v1/cases/{case_id}/standardized-triage-scale")
-def get_case_stqs_endpoint(case_id: str):
+def get_case_stqs_endpoint(case_id: str, matching_mode: str = "strict"):
     try:
-        return pm4py_service.evaluate_case_standardized_triage_scale(case_id)
+        return pm4py_service.evaluate_case_standardized_triage_scale(case_id, matching_mode=matching_mode)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -527,3 +546,70 @@ def populate_400_trial_endpoint():
 @app.post("/api/v1/benchmark/evaluate-400")
 def evaluate_400_trial_endpoint():
     return run_full_trial_evaluation()
+
+
+@app.post("/api/v1/ingestion/profile-schema")
+async def profile_uploaded_schema_endpoint(
+    file: UploadFile = File(...),
+    category: str = Form("analyst_activity_logs"),
+):
+    """Profiles any uploaded CSV/TSV/XLSX/JSON/NDJSON/XES file and returns suggested canonical column mappings."""
+    content = await file.read()
+    try:
+        safe_name, file_format = validate_upload_constraints(file.filename or "upload.csv", content)
+        if file_format == "xlsx":
+            records, _ = parse_xlsx_bytes(content)
+        else:
+            text = content.decode(detect_encoding(content), errors="replace")
+            if file_format == "csv":
+                records, _ = parse_csv_bytes(text)
+            elif file_format == "tsv":
+                records, _ = parse_tsv_bytes(text)
+            elif file_format == "json":
+                records, _ = parse_json_bytes(text)
+            elif file_format in ("jsonl", "ndjson"):
+                records, _ = parse_jsonl_bytes(text)
+            elif file_format == "xes":
+                records, _ = parse_xes_bytes(text)
+            else:
+                raise ValueError(f"Unsupported format: {file_format}")
+        profile = profile_schema_with_heuristics(records, category)
+        return {
+            "filename": safe_name,
+            "file_format": file_format,
+            "total_records": len(records),
+            "profile": profile,
+            "preview_records": records[:5],
+        }
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+class IncidentClassifyRequest(BaseModel):
+    hint_text: str
+    playbook_id_hint: Optional[str] = None
+
+
+@app.post("/api/v1/playbooks/classify-incident")
+def classify_incident_endpoint(req: IncidentClassifyRequest):
+    """Auto-routes a non-standard attack label, shorthand playbook ID, or activity summary to the closest canonical category."""
+    with db_manager.connection() as conn:
+        all_cats = [
+            r["incident_type"]
+            for r in conn.execute("SELECT DISTINCT incident_type FROM playbooks").fetchall()
+            if r["incident_type"]
+        ]
+    return classify_incident_category(
+        hint_text=req.hint_text,
+        available_categories=all_cats,
+        playbook_id_hint=req.playbook_id_hint,
+    )
+
+
+@app.post("/api/v1/ai/rubric-grade/{case_id}")
+def rubric_grade_case_endpoint(case_id: str):
+    """Grades each analyst step note via forensic-artefact rubric (or local Ollama when AI_MODULE_ENABLED=true)."""
+    try:
+        return ai_service.grade_case_notes_with_rubric(case_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
