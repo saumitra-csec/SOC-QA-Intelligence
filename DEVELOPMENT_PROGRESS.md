@@ -32,3 +32,16 @@
 - Expanded empirical trial suite to 400 controlled cases (`POST /api/v1/benchmark/populate-400`, `POST /api/v1/benchmark/evaluate-400`, `research/evaluation/full_400_case_trial_results.json`) plus Noisy SOC Log Stress-Test (`POST /api/v1/benchmark/stress-test`).
 - Added interactive 16-Tactic MITRE ATT&CK Enterprise Heatmap in Module 11, `.github/workflows/ci.yml`, and `.gitattributes`.
 - Kept AI module disabled by default (`AI_MODULE_ENABLED=false`) and verified 19/19 automated backend tests.
+
+## Dynamic Matching, Schema-Agnostic Ingestion & Artefact Verification (2026-12-21)
+- **Schema-Agnostic Ingestion**: Added `.tsv` and `.xlsx` support (`config.py`, `entities.py`, `parser.py`), expanded SIEM/SOAR column aliases, value-heuristic schema profiling (`POST /api/v1/ingestion/profile-schema`), and telemetry-vs-analyst row separation.
+- **Tiered Dynamic Matcher (`dynamic_matcher.py`, `contracts.py`)**: Implemented 5-tier cascading step resolution (`exact_id` -> `cross_playbook_equiv` -> `exact_name` -> `normalized_text` -> SOC synonym TF-IDF `dynamic_semantic`), borderline `0.62-0.78` human-review queueing, and a `matching_mode` (`strict` | `dynamic`) toggle across conformance and STQS endpoints.
+- **Forensic Artefact Verification & Opt-In Rubric Grader**: Added deterministic extraction of IPs, hashes, emails, domains, CVEs, MITRE ATT&CK IDs, and ticket/evidence IDs, plus `POST /api/v1/ai/rubric-grade/{case_id}` (offline deterministic rubric by default; optional local Ollama dispatch when `AI_MODULE_ENABLED=true`).
+- **Auto-Playbook Routing & Standalone UI**: Added `POST /api/v1/playbooks/classify-incident` and updated the VirusTotal-style standalone HTML workbench with a live **Dynamic / Strict** toggle, auto-mapped column summary, review-queue badge, and **Match Method** + **Forensic Artefact** badges in the Case Audit Drawer.
+- **Verification**: Full backend suite passing **28/28 tests** (`backend/tests/test_platform.py`).
+
+## Plain-Language Printable PDF Audit Report (2026-12-23)
+- **Backend PDF Generator (`backend/app/services/reports/pdf_report.py`, `main.py`, `requirements.txt`)**: Added `GET /api/v1/reports/export-pdf` and `GET /api/v1/reports/summary` generating a white-background, orange-accented printable A4 PDF via ReportLab (`reportlab>=4.0.0`).
+- **Plain-English Structure**: Executive Summary, What Went Missing, What Went Wrong, How to Fix It, Top Drifting Cases (default top 15), and optional Full Case Appendix (`include_full_appendix=true`).
+- **Standalone Workbench UI (`SOC-QA_Intelligence_Standalone.html`)**: Added **Download PDF Report** button and **Full appendix** toggle on the Results banner with matching white-background orange-accented printable layout.
+- **Verification**: Full backend suite passing **29/29 tests** (`backend/tests/test_platform.py`).

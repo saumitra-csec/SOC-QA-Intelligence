@@ -1100,5 +1100,30 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
         self.assertEqual(r2.json()["incident_category"], "privilege_escalation")
 
 
+    def test_29_plain_language_pdf_report_generation(self):
+        # Verify JSON plain-language summary endpoint
+        r_sum = self.client.get("/api/v1/reports/summary?matching_mode=dynamic&include_full_appendix=false")
+        self.assertEqual(r_sum.status_code, 200)
+        sdata = r_sum.json()
+        self.assertIn("verdict_bullets", sdata)
+        self.assertIn("what_went_missing", sdata)
+        self.assertIn("what_went_wrong", sdata)
+        self.assertIn("recommendations", sdata)
+        self.assertEqual(sdata["all_cases"], [])
+
+        # Verify concise PDF export (Executive Summary + Top Drifting Cases)
+        r_pdf = self.client.get("/api/v1/reports/export-pdf?matching_mode=dynamic&include_full_appendix=false")
+        self.assertEqual(r_pdf.status_code, 200)
+        self.assertEqual(r_pdf.headers.get("content-type"), "application/pdf")
+        self.assertTrue(r_pdf.content.startswith(b"%PDF-"))
+        self.assertGreater(len(r_pdf.content), 1500)
+
+        # Verify full appendix PDF export
+        r_pdf_full = self.client.get("/api/v1/reports/export-pdf?matching_mode=strict&include_full_appendix=true")
+        self.assertEqual(r_pdf_full.status_code, 200)
+        self.assertTrue(r_pdf_full.content.startswith(b"%PDF-"))
+        self.assertGreaterEqual(len(r_pdf_full.content), len(r_pdf.content))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

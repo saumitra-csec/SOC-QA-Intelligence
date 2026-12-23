@@ -2,7 +2,7 @@ import json
 from typing import Any, Dict, List, Optional
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from pathlib import Path
 from pydantic import BaseModel
 
@@ -65,6 +65,10 @@ from backend.app.services.process_mining.benchmark_evaluator import (
     run_noisy_log_stress_test,
 )
 from backend.app.services.ai.contracts import ai_service
+from backend.app.services.reports.pdf_report import (
+    build_plain_language_report_data,
+    generate_plain_language_pdf_bytes,
+)
 
 app = FastAPI(
     title=settings.app_name,
@@ -613,3 +617,38 @@ def rubric_grade_case_endpoint(case_id: str):
         return ai_service.grade_case_notes_with_rubric(case_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/reports/summary")
+def get_plain_language_report_summary_endpoint(
+    matching_mode: str = "dynamic",
+    include_full_appendix: bool = False,
+    top_drifting_limit: int = 15,
+):
+    """Returns the plain-language audit summary data (Executive Summary, What Went Missing, What Went Wrong, Recommendations)."""
+    return build_plain_language_report_data(
+        matching_mode=matching_mode,
+        include_full_appendix=include_full_appendix,
+        top_drifting_limit=top_drifting_limit,
+    )
+
+
+@app.get("/api/v1/reports/export-pdf")
+def export_plain_language_pdf_endpoint(
+    matching_mode: str = "dynamic",
+    include_full_appendix: bool = False,
+    top_drifting_limit: int = 15,
+):
+    """Generates and downloads a white-background, orange-accented plain-language PDF audit report."""
+    pdf_bytes, data = generate_plain_language_pdf_bytes(
+        matching_mode=matching_mode,
+        include_full_appendix=include_full_appendix,
+        top_drifting_limit=top_drifting_limit,
+    )
+    stamp = data["generated_at_utc"][:10].replace("-", "")
+    fname = f"SOC_QA_Plain_Language_Audit_Report_{stamp}.pdf"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )

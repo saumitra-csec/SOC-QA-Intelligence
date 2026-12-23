@@ -281,7 +281,19 @@
         </div>
         <span id="resReviewQueueBadge" class="hidden px-2 py-0.5 rounded border border-orange-400 bg-orange-500/15 font-mono text-[11px] text-orange-300"></span>
       </div>
-      <div id="resSchemaMapSummary" class="font-mono text-[11px] text-orange-200/75 truncate max-w-xl">Schema mapping: canonical</div>
+      <div class="flex flex-wrap items-center gap-3">
+        <div id="resSchemaMapSummary" class="font-mono text-[11px] text-orange-200/75 truncate max-w-xs sm:max-w-sm">Schema mapping: canonical</div>
+        <label class="inline-flex items-center gap-1.5 text-[11px] font-mono text-orange-200/85 cursor-pointer select-none">
+          <input id="pdfFullAppendixToggle" type="checkbox" class="accent-orange-500 rounded" />
+          <span>Full appendix</span>
+        </label>
+        <button type="button" id="downloadPdfReportBtn" class="px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-400 text-black font-bold text-[11px] uppercase tracking-wider inline-flex items-center gap-1.5 shrink-0 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Download PDF Report</span>
+        </button>
+      </div>
     </div>
 
 <!-- VirusTotal-Style Top Detection Summary Banner -->
@@ -1968,6 +1980,239 @@
       const el = document.getElementById(id);
       if (el) el.addEventListener('click', () => setMatchingMode('strict'));
     });
+
+  
+    // ==================== PLAIN-LANGUAGE PRINTABLE PDF REPORT (WHITE + ORANGE) ====================
+    function escHtmlPdf(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function generatePlainLanguagePdfReport() {
+      const evals = appState.evals || [];
+      if (!evals.length) {
+        toast('Upload and analyze a log file first to generate a PDF report.');
+        return;
+      }
+      const includeAppendix = Boolean(document.getElementById('pdfFullAppendixToggle')?.checked);
+      const mode = (appState.matchingMode || 'dynamic').toUpperCase();
+      const topLimit = 15;
+
+      // Build step_id -> readable step name lookup across all 347 playbooks
+      const stepNameMap = {};
+      (PLAYBOOKS || []).forEach((pb) => {
+        (pb.steps || []).forEach((st) => {
+          if (st.step_id && st.activity) stepNameMap[st.step_id] = st.activity;
+        });
+      });
+
+      const totalCases = evals.length;
+      let conformant = 0, drifted = 0, premature = 0, lowDoc = 0, missingEv = 0, reviewTotal = 0;
+      const skippedCounts = {}, reorderedCounts = {}, additionalCounts = {};
+      const driftingList = [];
+      const allCaseList = [];
+
+      evals.forEach((ev) => {
+        const p = ev.primary || {};
+        const c = ev.caseObj || {};
+        if (p.isConformant) conformant++; else drifted++;
+        if (p.premature) premature++;
+        if (ev.sDoc < 80) lowDoc++;
+        if (ev.sInv < 80) missingEv++;
+        const rq = (ev.reviewQueue && ev.reviewQueue.length) || 0;
+        reviewTotal += rq;
+
+        (p.skipped || []).forEach((s) => { skippedCounts[s] = (skippedCounts[s] || 0) + 1; });
+        (p.reordered || []).forEach((s) => { reorderedCounts[s] = (reorderedCounts[s] || 0) + 1; });
+        (p.additional || []).forEach((s) => { additionalCounts[s] = (additionalCounts[s] || 0) + 1; });
+
+        const notes = [];
+        if (p.premature) notes.push('Closed early before completing the final required step.');
+        if ((p.skipped || []).length) {
+          const names = p.skipped.slice(0, 3).map((id) => stepNameMap[id] || id).join(', ');
+          notes.push(`Missed required step(s): ${names}${p.skipped.length > 3 ? ` (+${p.skipped.length - 3} more)` : ''}.`);
+        }
+        if ((p.reordered || []).length) {
+          const names = p.reordered.slice(0, 2).map((id) => stepNameMap[id] || id).join(', ');
+          notes.push(`Performed out of order: ${names}.`);
+        }
+        if ((p.additional || []).length) notes.push(`${p.additional.length} action(s) did not match the assigned playbook.`);
+        if (ev.sDoc < 80) notes.push('Analyst notes or supporting proof pointers were thin or missing.');
+        if (rq > 0) notes.push(`${rq} borderline semantic match(es) need human auditor review.`);
+        if (!notes.length) notes.push('Followed the playbook in order with adequate evidence and notes.');
+
+        const devCount = (p.skipped?.length || 0) + (p.reordered?.length || 0) + (p.repeated?.length || 0) + (p.additional?.length || 0) + (p.premature ? 1 : 0);
+        const row = {
+          case_id: c.case_id,
+          attack: formatCategory(c.incident_category),
+          stqs: ev.stqs,
+          band: ev.band,
+          isConformant: Boolean(p.isConformant),
+          devCount,
+          plain: notes.join(' ')
+        };
+        allCaseList.push(row);
+        if (!p.isConformant || ev.sDoc < 80 || p.premature) driftingList.push(row);
+      });
+
+      driftingList.sort((a, b) => (a.stqs - b.stqs) || (b.devCount - a.devCount));
+      const topDrifting = driftingList.slice(0, topLimit);
+      const meanStqs = (evals.reduce((a, e) => a + e.stqs, 0) / totalCases).toFixed(1);
+      const meanDoc = (evals.reduce((a, e) => a + e.sDoc, 0) / totalCases).toFixed(1);
+      const confPct = ((conformant / totalCases) * 100).toFixed(1);
+
+      const topEntries = (obj, n) => Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, n);
+      const topSkipped = topEntries(skippedCounts, 6);
+      const topReordered = topEntries(reorderedCounts, 5);
+      const topAdditional = topEntries(additionalCounts, 4);
+
+      const verdictBullets = [
+        `Overall triage health is ${meanStqs}/100 (STQS v1.0). ${conformant} of ${totalCases} cases (${confPct}%) followed their assigned playbook without procedural drift.`,
+        ...(premature ? [`${premature} case(s) closed early before completing the final mandatory containment or closure step.`] : []),
+        ...(lowDoc ? [`${lowDoc} case(s) had thin notes or missing proof pointers (IPs, hashes, ticket IDs), bringing the documentation score to ${meanDoc}/100.`] : []),
+        ...(reviewTotal ? [`${reviewTotal} analyst action(s) fell into the 62%-78% semantic review band and were held for human auditor confirmation.`] : [])
+      ];
+
+      const missingList = [
+        ...topSkipped.map(([id, cnt]) => `Skipped mandatory step "${stepNameMap[id] || id}" (${id}) in ${cnt} case(s).`),
+        ...(missingEv ? [`Missing or incomplete supporting evidence in ${missingEv} case(s).`] : []),
+        ...(lowDoc ? [`Thin or stub analyst notes in ${lowDoc} case(s).`] : [])
+      ];
+      if (!missingList.length) missingList.push('No mandatory steps, evidence pointers, or documentation fields were missing.');
+
+      const wrongList = [
+        ...(premature ? [`Premature closure: ${premature} case(s) ended before the final required playbook step.`] : []),
+        ...topReordered.map(([id, cnt]) => `Out-of-order execution: "${stepNameMap[id] || id}" (${id}) was logged out of sequence in ${cnt} case(s).`),
+        ...(topAdditional.length ? [`Off-playbook / unmapped actions detected: ${topAdditional.map(([a, c]) => `"${a}" (${c}x)`).join(', ')}.`] : []),
+        ...(reviewTotal ? [`${reviewTotal} borderline semantic match(es) require manual verification.`] : [])
+      ];
+      if (!wrongList.length) wrongList.push('No sequence inversions, off-playbook actions, or premature closures were detected.');
+
+      const recs = [];
+      if (premature) recs.push('Enforce a pre-closure checklist in your SOAR/ticketing workflow so tickets cannot close until the final mandatory step is logged.');
+      if (topSkipped.length) {
+        const [sid] = topSkipped[0];
+        recs.push(`Prioritize analyst coaching and playbook reminders on "${stepNameMap[sid] || sid}" (${sid}), the most frequently skipped required step.`);
+      }
+      if (lowDoc || missingEv) recs.push('Require at least one concrete forensic indicator (IP address, file hash, domain, or SIEM/EDR query ID) in every step note.');
+      if (topAdditional.length) recs.push('Standardize SIEM/SOAR export headers and include canonical playbook_step_id values (or add recurring legitimate actions as permitted alternatives).');
+      if (topReordered.length) recs.push('Review out-of-order steps to determine whether analysts are taking shortcuts or whether the written playbook order should be updated.');
+      if (!recs.length) recs.push('Current triage logs meet playbook conformance and documentation standards. Continue periodic audits on new attack types.');
+
+      const filesHtml = (appState.analyzedFiles || []).length ? `
+        <table>
+          <thead><tr><th>Uploaded File</th><th>Events</th><th>Cases</th><th>SHA-256 Checksum</th></tr></thead>
+          <tbody>
+            ${appState.analyzedFiles.map((f) => `<tr><td>${escHtmlPdf(f.name)}</td><td>${f.eventsCount}</td><td>${f.casesCount}</td><td style="font-family:monospace;font-size:10px;">${escHtmlPdf((f.hash || '').slice(0, 24))}...</td></tr>`).join('')}
+          </tbody>
+        </table>` : '';
+
+      const appendixHtml = includeAppendix ? `
+        <div class="page-break"></div>
+        <h2>6. Full Case Appendix (${allCaseList.length} Cases)</h2>
+        <table>
+          <thead><tr><th>Case ID</th><th>Attack Type</th><th>STQS</th><th>Status</th><th>Plain-Language Audit Note</th></tr></thead>
+          <tbody>
+            ${allCaseList.map((r) => `<tr><td><strong>${escHtmlPdf(r.case_id)}</strong></td><td>${escHtmlPdf(r.attack)}</td><td>${r.stqs} (${escHtmlPdf(r.band)})</td><td><strong>${r.isConformant ? 'Pass' : 'Drift'}</strong></td><td>${escHtmlPdf(r.plain)}</td></tr>`).join('')}
+          </tbody>
+        </table>` : '';
+
+      const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+      const reportHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>SOC-QA Intelligence — Plain-Language Audit Report</title>
+<style>
+  @page { size: A4; margin: 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #111827; background: #ffffff; margin: 0; padding: 0; line-height: 1.48; font-size: 12px; }
+  .accent-bar { height: 6px; background: #EA580C; width: 100%; }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 20px 24px 36px; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; background: #FFF7ED; border: 1px solid #FDBA74; border-radius: 8px; padding: 10px 14px; margin-bottom: 18px; }
+  .btn-print { background: #EA580C; color: #ffffff; border: none; border-radius: 6px; padding: 7px 14px; font-weight: 700; font-size: 12px; cursor: pointer; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #111827; }
+  .meta { font-size: 11px; color: #4B5563; margin-bottom: 16px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 18px; }
+  .kpi { border: 1px solid #FDBA74; background: #FFF7ED; border-radius: 8px; padding: 10px; }
+  .kpi-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #9A3412; }
+  .kpi-val { font-size: 17px; font-weight: 800; color: #111827; margin-top: 2px; }
+  .kpi-val.orange { color: #EA580C; }
+  h2 { font-size: 14px; color: #EA580C; border-bottom: 1.5px solid #FED7AA; padding-bottom: 4px; margin: 18px 0 8px; }
+  ul, ol { margin: 4px 0 10px 18px; padding: 0; }
+  li { margin-bottom: 5px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 11px; }
+  th { background: #EA580C; color: #ffffff; text-align: left; padding: 6px 8px; font-weight: 700; }
+  td { border: 1px solid #E5E7EB; padding: 6px 8px; vertical-align: top; }
+  tr:nth-child(even) td { background: #F9FAFB; }
+  .footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #E5E7EB; font-size: 10px; color: #6B7280; display: flex; justify-content: space-between; }
+  .page-break { page-break-before: always; }
+  @media print { .toolbar { display: none !important; } .wrap { padding: 8px 0; } }
+</style>
+</head>
+<body>
+  <div class="accent-bar"></div>
+  <div class="wrap">
+    <div class="toolbar">
+      <span style="font-size:12px;color:#9A3412;font-weight:600;">Ready to save as PDF (White Printable Layout)</span>
+      <button class="btn-print" onclick="window.print()">Save / Print as PDF</button>
+    </div>
+    <h1>SOC-QA Intelligence — Plain-Language Audit Report</h1>
+    <div class="meta">Generated: ${escHtmlPdf(nowStr)} &nbsp;|&nbsp; Matching Engine: <strong>${escHtmlPdf(mode)}</strong> &nbsp;|&nbsp; Scope: ${includeAppendix ? 'Executive Summary + Full Case Appendix' : `Executive Summary + Top ${topLimit} Drifting Cases`}</div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Overall STQS v1.0</div><div class="kpi-val orange">${meanStqs}/100</div></div>
+      <div class="kpi"><div class="kpi-label">Cases Analyzed</div><div class="kpi-val">${totalCases}</div></div>
+      <div class="kpi"><div class="kpi-label">Conformant</div><div class="kpi-val">${conformant} (${confPct}%)</div></div>
+      <div class="kpi"><div class="kpi-label">Drifted Cases</div><div class="kpi-val orange">${drifted}</div></div>
+      <div class="kpi"><div class="kpi-label">Docs Score</div><div class="kpi-val">${meanDoc}/100</div></div>
+    </div>
+
+    <h2>1. Executive Summary (In Plain Terms)</h2>
+    <ul>${verdictBullets.map((b) => `<li>${escHtmlPdf(b)}</li>`).join('')}</ul>
+    ${filesHtml}
+
+    <h2>2. What Went Missing</h2>
+    <ul>${missingList.map((m) => `<li>${escHtmlPdf(m)}</li>`).join('')}</ul>
+
+    <h2>3. What Went Wrong (Order, Drift &amp; Review Flags)</h2>
+    <ul>${wrongList.map((w) => `<li>${escHtmlPdf(w)}</li>`).join('')}</ul>
+
+    <h2>4. How to Fix It (Actionable Recommendations)</h2>
+    <ol>${recs.map((r) => `<li>${escHtmlPdf(r)}</li>`).join('')}</ol>
+
+    <h2>5. Top Drifting Cases (Showing ${topDrifting.length} of ${driftingList.length} Drifting / Weak-Doc Cases)</h2>
+    ${topDrifting.length ? `
+    <table>
+      <thead><tr><th style="width:18%;">Case ID</th><th style="width:20%;">Attack Type</th><th style="width:14%;">STQS</th><th>What Went Wrong / Missing</th></tr></thead>
+      <tbody>
+        ${topDrifting.map((r) => `<tr><td><strong>${escHtmlPdf(r.case_id)}</strong></td><td>${escHtmlPdf(r.attack)}</td><td><strong>${r.stqs}</strong> (${escHtmlPdf(r.band)})</td><td>${escHtmlPdf(r.plain)}</td></tr>`).join('')}
+      </tbody>
+    </table>` : '<p>All analyzed cases were conformant with strong documentation.</p>'}
+
+    ${appendixHtml}
+
+    <div class="footer">
+      <span>SOC-QA Intelligence — Plain-Language Triage Quality Audit Report</span>
+      <span>Engine: ${escHtmlPdf(mode)} | White Printable Edition</span>
+    </div>
+  </div>
+  <script>setTimeout(function(){ window.print(); }, 350);<\/script>
+</body>
+</html>`;
+
+      const win = window.open('', '_blank', 'width=940,height=780');
+      if (!win) {
+        toast('Pop-up blocked — allow pop-ups for this page to save the PDF report.');
+        return;
+      }
+      win.document.open();
+      win.document.write(reportHtml);
+      win.document.close();
+      toast('Opened white printable PDF report — choose "Save as PDF".');
+    }
+
+    const pdfBtn = document.getElementById('downloadPdfReportBtn');
+    if (pdfBtn) pdfBtn.addEventListener('click', generatePlainLanguagePdfReport);
 
   </script>
 </body>
