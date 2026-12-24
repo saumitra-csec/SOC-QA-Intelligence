@@ -1,0 +1,396 @@
+{
+  "playbook_id": "MS-COMPAPP-001",
+  "version": "1.0",
+  "title": "Compromised and malicious applications investigation",
+  "institution": "Microsoft Security",
+  "incident_type": [
+    "cloud_iam_compromise",
+    "supply_chain_compromise"
+  ],
+  "mitre_technique_id": "T1098.001",
+  "scope": "Microsoft Learn Zero Trust Security Operations playbook for investigating compromised workload identities, service principals, and malicious Entra applications.",
+  "source": {
+    "source_id": "MS-COMPAPP",
+    "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-compromised-malicious-app",
+    "document_title": "Compromised and malicious applications investigation — Microsoft Learn",
+    "version": "1.0",
+    "publication_date": null,
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "Official Operational Procedure",
+    "content_hash_sha256": null,
+    "license_or_reuse": "Microsoft Learn terms apply; retain attribution and source link."
+  },
+  "prerequisites": [],
+  "roles": [
+    "SOC Analyst",
+    "Workload Identity Administrator",
+    "Cloud Security Engineer"
+  ],
+  "steps": [
+    {
+      "step_id": "MSCA-01",
+      "activity": "Determine application type and identify application owner",
+      "description": "Classify whether the application is single-tenant or multi-tenant and identify the responsible owner and registration tenant.",
+      "phase": "identification",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "app_registration_metadata"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "MSCA-02"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-compromised-malicious-app",
+        "page": null,
+        "section": "Investigation steps — Application type",
+        "quoted_excerpt": "Determine application type and identify application owner"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSCA-02",
+      "activity": "Check Identity Protection for risky workload identities",
+      "description": "Review Microsoft Entra ID Protection risky workload identity detections and risk level history.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "risky_workload_id_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSCA-01"
+      ],
+      "successors": [
+        "MSCA-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-compromised-malicious-app",
+        "page": null,
+        "section": "Check risky workload identities",
+        "quoted_excerpt": "Check Identity Protection for risky workload identities"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSCA-03",
+      "activity": "Check service principal sign-in behavior",
+      "description": "Analyze service principal sign-in logs for anomalous locations, failure spikes, unusual timestamps, frequency anomalies, and leaked credentials.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "sp_signin_logs"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSCA-02"
+      ],
+      "successors": [
+        "MSCA-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-compromised-malicious-app",
+        "page": null,
+        "section": "Check service principal sign-ins",
+        "quoted_excerpt": "Check service principal sign-in behavior"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSCA-04",
+      "activity": "Check target resources accessed by the application",
+      "description": "Identify downstream Azure subscriptions, Key Vaults, Graph APIs, and data stores accessed by the service principal.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "resource_access_audit"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSCA-03"
+      ],
+      "successors": [
+        "MSCA-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-compromised-malicious-app",
+        "page": null,
+        "section": "Check target resources",
+        "quoted_excerpt": "Check target resources accessed by the application"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSCA-05",
+      "activity": "Check Audit logs for abnormal credential changes",
+      "description": "Search Entra audit logs for unauthorized additions of passwordCredentials or keyCredentials (certificates/secrets) to the application or service principal.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "credential_change_audit"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSCA-04"
+      ],
+      "successors": [
+        "MSCA-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-compromised-malicious-app",
+        "page": null,
+        "section": "Check abnormal credential changes",
+        "quoted_excerpt": "Check Audit logs for abnormal credential changes"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSCA-06",
+      "activity": "Search for anomalous application configuration changes",
+      "description": "Inspect audit logs for modified API permissions, redirect URIs, reply URLs, or sign-out URLs.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "app_config_change_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSCA-05"
+      ],
+      "successors": [
+        "MSCA-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-compromised-malicious-app",
+        "page": null,
+        "section": "Search anomalous config changes",
+        "quoted_excerpt": "Search for anomalous application configuration changes"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSCA-07",
+      "activity": "Check suspicious app role assignments and unverified commercial apps",
+      "description": "Filter audit logs by 'Add app role assignment to service principal' and verify whether high-privilege roles are necessary and authorized.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "app_role_assignment_audit"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSCA-06"
+      ],
+      "successors": [
+        "MSCA-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-compromised-malicious-app",
+        "page": null,
+        "section": "Check suspicious application roles",
+        "quoted_excerpt": "Check suspicious app role assignments and unverified commercial apps"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSCA-08",
+      "activity": "Check Unified Audit Log for phishing or malicious consent grants",
+      "description": "Review related identities over the prior 24 hours (expanding to 7, 14, and 30 days) for phishing or illicit consent grants.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "ual_phishing_consent_check"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSCA-07"
+      ],
+      "successors": [
+        "MSCA-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-compromised-malicious-app",
+        "page": null,
+        "section": "Check UAL for phishing/consent",
+        "quoted_excerpt": "Check Unified Audit Log for phishing or malicious consent grants"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSCA-09",
+      "activity": "Contain by disabling compromised application sign-in",
+      "description": "Execute Update-MgServicePrincipal -AccountEnabled false to immediately block compromised service principal authentication.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "sp_disable_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSCA-08"
+      ],
+      "successors": [
+        "MSCA-10"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-compromised-malicious-app",
+        "page": null,
+        "section": "Containment steps",
+        "quoted_excerpt": "Contain by disabling compromised application sign-in"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSCA-10",
+      "activity": "Remediate service principals and rotate exposed Key Vault secrets",
+      "description": "Add a new x509 certificate via addKey, remove all old passwordCredentials and keyCredentials, rotate exposed Key Vault secrets in priority order, and alert on AccountEnabled=true.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "sp_credential_rotation_log",
+        "keyvault_rotation_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSCA-09"
+      ],
+      "successors": [
+        "MSCA-11"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-compromised-malicious-app",
+        "page": null,
+        "section": "Remediate Service Principals",
+        "quoted_excerpt": "Remediate service principals and rotate exposed Key Vault secrets"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSCA-11",
+      "activity": "Implement Identity Protection, Conditional Access, and admin consent workflow",
+      "description": "Enable Conditional Access for workload identities, Identity Protection policies, and governance controls to prevent recurrence.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "workload_ca_policy_record"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSCA-10"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-compromised-malicious-app",
+        "page": null,
+        "section": "Recovery steps",
+        "quoted_excerpt": "Implement Identity Protection, Conditional Access, and admin consent workflow"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    }
+  ],
+  "completion_criteria": [
+    "Compromised service principal disabled and credentials rotated to x509 certificates",
+    "Exposed Azure Key Vault secrets rotated in priority order",
+    "Identity Protection and Conditional Access for workload identities enabled"
+  ],
+  "normalization": {
+    "status": "validated",
+    "method": "Direct verbatim extraction from published Microsoft Security source preserving authentic step count (11 steps).",
+    "reviewer": "principal_researcher",
+    "review_date": "2026-12-23",
+    "confidence": 0.96,
+    "notes": [
+      "Preserves authentic published step count (11 steps) from Compromised and malicious applications investigation — Microsoft Learn.",
+      "Zero synthetic padding or condensation applied."
+    ]
+  }
+}

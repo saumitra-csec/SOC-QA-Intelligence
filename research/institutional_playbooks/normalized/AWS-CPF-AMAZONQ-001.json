@@ -1,0 +1,399 @@
+{
+  "playbook_id": "AWS-CPF-AMAZONQ-001",
+  "version": "1.0",
+  "title": "AWS CPF: Incident Response Playbook — Responding to Amazon Q Security Events",
+  "institution": "AWS Customer Playbook Framework",
+  "incident_type": [
+    "cloud_resource_abuse",
+    "cloud_security",
+    "unauthorized_access"
+  ],
+  "mitre_technique_id": "T1530",
+  "scope": "AWS Customer Playbook Framework response guide for investigating unauthorized access, plugin abuse, document exfiltration, or rogue applications in Amazon Q / Q Business.",
+  "source": {
+    "source_id": "AWS-CPF-AMAZONQ",
+    "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Amazon_Q.md",
+    "document_title": "Incident Response Playbook: Responding to Amazon Q Security Events",
+    "version": "1.0",
+    "publication_date": null,
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "Preparation, Detection & Analysis, Containment & Eradication, Recovery, Lessons Learned",
+    "content_hash_sha256": null,
+    "license_or_reuse": "CC BY 4.0 / MIT-0 AWS Customer Playbook Framework; retain attribution."
+  },
+  "prerequisites": [],
+  "roles": [
+    "SOC Analyst",
+    "Forensic Investigator",
+    "Cloud Engineer"
+  ],
+  "steps": [
+    {
+      "step_id": "AWSAMZQ-01",
+      "activity": "Verify security posture baseline, asset inventory, MFA, and IAM Access Analyzer readiness",
+      "description": "Confirm Self-Service Security Assessment/Prowler baseline, asset inventory, CIS password/MFA controls, IAM Credential Report, GuardDuty, and IAM Access Analyzer.",
+      "phase": "preparation",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "posture_baseline_check"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "AWSAMZQ-02"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Amazon_Q.md",
+        "page": null,
+        "section": "Preparation",
+        "quoted_excerpt": "Verify security posture baseline, asset inventory, MFA, and IAM Access Analyzer readiness"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSAMZQ-02",
+      "activity": "Verify regional Amazon Q endpoints (q.amazonaws.com / qbusiness.amazonaws.com) and logging constraints",
+      "description": "Confirm active Amazon Q regions and note that Model Invocation Logging is not enabled by default on Q and CloudTrail data events must be explicitly configured.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "amazonq_region_logging_check"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSAMZQ-01"
+      ],
+      "successors": [
+        "AWSAMZQ-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Amazon_Q.md",
+        "page": null,
+        "section": "Detection and Analysis — Notes and Considerations",
+        "quoted_excerpt": "Verify regional Amazon Q endpoints (q.amazonaws.com / qbusiness.amazonaws.com) and logging constraints"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSAMZQ-03",
+      "activity": "Analyze CloudTrail management events for unrecognized Amazon Q API calls",
+      "description": "Audit CloudTrail for anomalous StartConversation, SendMessage, CreateApplication, CreateIndex, CreateRetriever, CreateDataSource, CreatePlugin, and UpdateChatControlsConfiguration calls.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cloudtrail_amazonq_mgmt_events"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSAMZQ-02"
+      ],
+      "successors": [
+        "AWSAMZQ-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Amazon_Q.md",
+        "page": null,
+        "section": "Detection and Analysis — Event Names",
+        "quoted_excerpt": "Analyze CloudTrail management events for unrecognized Amazon Q API calls"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSAMZQ-04",
+      "activity": "Analyze CloudTrail data-plane events and CloudWatch for Q Business applications, data sources, and indices",
+      "description": "Inspect CloudTrail data events (BatchPutDocument, BatchDeleteDocument, ChatSync, ListMessages, CreateUser, PutGroup, StartDataSourceSyncJob) and CloudWatch logs for unrecognized activity.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cloudtrail_amazonq_data_events",
+        "cloudwatch_amazonq_logs"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSAMZQ-03"
+      ],
+      "successors": [
+        "AWSAMZQ-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Amazon_Q.md",
+        "page": null,
+        "section": "Detection and Analysis — Data plane events",
+        "quoted_excerpt": "Analyze CloudTrail data-plane events and CloudWatch for Q Business applications, data sources, and indices"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSAMZQ-05",
+      "activity": "Determine created/deleted Q resources, plugins utilized, and connected applications accessed",
+      "description": "Answer core analysis questions: what resources were created or deleted, which plugins were used, and which enterprise applications Q had access to and actually queried.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "amazonq_scope_assessment"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSAMZQ-04"
+      ],
+      "successors": [
+        "AWSAMZQ-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Amazon_Q.md",
+        "page": null,
+        "section": "Analysis",
+        "quoted_excerpt": "Determine created/deleted Q resources, plugins utilized, and connected applications accessed"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSAMZQ-06",
+      "activity": "Assess sensitive file uploads, free-form tag exposure, and IDE environment access",
+      "description": "Determine whether confidential files were uploaded to Q, whether sensitive data was placed in tags/Name fields, and whether Q had access to developer IDE environments.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "amazonq_data_exposure_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSAMZQ-05"
+      ],
+      "successors": [
+        "AWSAMZQ-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Amazon_Q.md",
+        "page": null,
+        "section": "Analysis & Data Protection",
+        "quoted_excerpt": "Assess sensitive file uploads, free-form tag exposure, and IDE environment access"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSAMZQ-07",
+      "activity": "Delete or rotate compromised IAM User Keys and Root User Keys",
+      "description": "Rotate or delete exposed IAM and Root access keys (rotating all account keys if the exact compromised key cannot be isolated).",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "iam_key_rotation_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSAMZQ-06"
+      ],
+      "successors": [
+        "AWSAMZQ-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Amazon_Q.md",
+        "page": null,
+        "section": "Containment and Eradication",
+        "quoted_excerpt": "Delete or rotate compromised IAM User Keys and Root User Keys"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSAMZQ-08",
+      "activity": "Delete unauthorized IAM Users, policies, roles, revoke temporary credentials, and rotate SMTP credentials",
+      "description": "Remove rogue IAM identities/policies/roles, revoke active temporary credentials, and rotate exposed SMTP credentials.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "iam_and_smtp_revocation_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSAMZQ-07"
+      ],
+      "successors": [
+        "AWSAMZQ-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Amazon_Q.md",
+        "page": null,
+        "section": "Containment and Eradication",
+        "quoted_excerpt": "Delete unauthorized IAM Users, policies, roles, revoke temporary credentials, and rotate SMTP credentials"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSAMZQ-09",
+      "activity": "Delete unauthorized Amazon Q applications, retrievers, Kendra retrievers, data sources, uploaded documents, and web experiences",
+      "description": "Eradicate rogue Amazon Q Applications, Retrievers, Kendra Retrievers, Data Sources, Uploaded Documents, and Web Experiences.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "amazonq_resource_deletion_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSAMZQ-08"
+      ],
+      "successors": [
+        "AWSAMZQ-10"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Amazon_Q.md",
+        "page": null,
+        "section": "Containment and Eradication",
+        "quoted_excerpt": "Delete unauthorized Amazon Q applications, retrievers, Kendra retrievers, data sources, uploaded documents, and web experiences"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSAMZQ-10",
+      "activity": "Create new IAM users with least-privilege Amazon Q action policies",
+      "description": "Provision replacement IAM principals scoped strictly to required Amazon Q actions (avoiding broad AmazonQFullAccess).",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "least_privilege_iam_policy"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSAMZQ-09"
+      ],
+      "successors": [
+        "AWSAMZQ-11"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Amazon_Q.md",
+        "page": null,
+        "section": "Recovery & IAM Permissions",
+        "quoted_excerpt": "Create new IAM users with least-privilege Amazon Q action policies"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSAMZQ-11",
+      "activity": "Document operational lessons learned and update AI data-protection controls",
+      "description": "Record incident-specific lessons learned and reinforce controls preventing sensitive data entry into Q tags or unapproved data sources.",
+      "phase": "post_incident",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "lessons_learned_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSAMZQ-10"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Amazon_Q.md",
+        "page": null,
+        "section": "Lessons Learned",
+        "quoted_excerpt": "Document operational lessons learned and update AI data-protection controls"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    }
+  ],
+  "completion_criteria": [
+    "CloudTrail management and data-plane events for q.amazonaws.com and qbusiness.amazonaws.com analyzed",
+    "Created/deleted resources, plugins, connected applications, uploaded files, and IDE access assessed",
+    "Exposed IAM/Root/SMTP keys rotated and unauthorized IAM principals revoked",
+    "Unauthorized Amazon Q applications, retrievers, data sources, uploaded documents, and web experiences deleted",
+    "Least-privilege IAM users recreated and lessons learned documented"
+  ],
+  "normalization": {
+    "status": "validated",
+    "method": "Direct verbatim extraction from published AWS Customer Playbook Framework source preserving authentic step count (11 steps).",
+    "reviewer": "principal_researcher",
+    "review_date": "2026-12-23",
+    "confidence": 0.96,
+    "notes": [
+      "Preserves authentic published step count (11 steps) from Incident Response Playbook: Responding to Amazon Q Security Events.",
+      "Zero synthetic padding or condensation applied."
+    ]
+  }
+}

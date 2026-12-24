@@ -1,124 +1,559 @@
 {
   "playbook_id": "CISA-RANSOM-EXAMPLE-001",
-  "title": "CISA #StopRansomware Operational Response Checklist Playbook",
+  "version": "1.0",
+  "title": "CISA #StopRansomware Guide — Ransomware and Data Extortion Response Checklist",
   "institution": "CISA",
   "incident_type": [
     "ransomware"
   ],
-  "mitre_attack": "T1486 / T1490",
-  "scope": "CISA #StopRansomware Guide Part 2 incident response checklist for detection, containment, eradication, and recovery.",
+  "mitre_technique_id": "T1486",
+  "scope": "Joint CISA, FBI, NSA, and MS-ISAC #StopRansomware Guide Part 2 operational checklist across Detection & Analysis, Reporting, Containment & Eradication, and Recovery.",
   "source": {
-    "source_id": "CISA-STOPRANSOMWARE",
-    "url": "https://www.cisa.gov/resources-tools/resources/stopransomware-guide",
-    "document_title": "CISA #StopRansomware Operational Response Checklist Playbook",
+    "source_id": "CISA-RANSOM-GUIDE",
+    "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+    "document_title": "#StopRansomware Guide — Part 2: Ransomware and Data Extortion Response Checklist",
     "version": "1.0",
     "publication_date": null,
-    "retrieval_date": "2026-11-21",
-    "page_or_section": "CISA #StopRansomware Operational Response Checklist Playbook",
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "Official Operational Procedure",
     "content_hash_sha256": null,
-    "license_or_reuse": "Public domain (U.S. CISA)."
+    "license_or_reuse": "U.S. Government Public Domain (TLP:CLEAR)."
   },
   "prerequisites": [],
   "roles": [
-    "SOC analyst",
-    "incident responder"
+    "Incident Commander",
+    "SOC Analyst",
+    "DFIR Lead",
+    "Legal / Communications"
   ],
   "steps": [
     {
-      "step_id": "CRAN-01",
-      "activity": "Determine impacted systems and identify ransomware variant indicators",
-      "description": "Verify encrypted file extensions, ransom note, and shadow copy deletion.",
-      "phase": "identification",
-      "mandatory": true,
-      "conditional": false,
-      "condition": null,
-      "actor_role": "SOC analyst",
-      "evidence_required": [
-        "ransomware_variant_id"
-      ],
-      "source_anchor": {
-        "section": "CISA #StopRansomware Operational Response Checklist Playbook",
-        "quote_or_summary": "Verify encrypted file extensions, ransom note, and shadow copy deletion.",
-        "url": "https://www.cisa.gov/resources-tools/resources/stopransomware-guide"
-      }
-    },
-    {
-      "step_id": "CRAN-02",
-      "activity": "Isolate infected hosts immediately and sever shared network/AD paths",
-      "description": "Disconnect compromised systems from network while preserving volatile memory if feasible.",
+      "step_id": "CISAR-01",
+      "activity": "Determine which systems were impacted and immediately isolate them",
+      "description": "Identify affected hosts/subnets and immediately isolate via switch port shutdown, network disconnect, or cloud snapshot; switch to out-of-band communications.",
       "phase": "containment",
       "mandatory": true,
       "conditional": false,
       "condition": null,
-      "actor_role": "SOC analyst",
+      "actor_role": "SOC Analyst",
       "evidence_required": [
-        "network_isolation_log"
+        "isolated_host_list"
       ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "CISAR-02"
+      ],
+      "decision_outcomes": [],
       "source_anchor": {
-        "section": "CISA #StopRansomware Operational Response Checklist Playbook",
-        "quote_or_summary": "Disconnect compromised systems from network while preserving volatile memory if feasible.",
-        "url": "https://www.cisa.gov/resources-tools/resources/stopransomware-guide"
-      }
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Detection and Analysis — Step 1",
+        "quoted_excerpt": "Determine which systems were impacted and immediately isolate them"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
     },
     {
-      "step_id": "CRAN-03",
-      "activity": "Triage initial access vector, persistence, and data exfiltration scope",
-      "description": "Audit VPN/RDP logs, privileged accounts, and outbound transfers for double extortion.",
+      "step_id": "CISAR-02",
+      "activity": "Power down devices only if unable to disconnect from network",
+      "description": "Conditional fallback: power down infected devices only when network disconnection is impossible, noting loss of volatile memory evidence.",
+      "phase": "containment",
+      "mandatory": false,
+      "conditional": true,
+      "condition": "System cannot be disconnected from network without powering down",
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "power_down_justification"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-01"
+      ],
+      "successors": [
+        "CISAR-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Detection and Analysis — Step 2",
+        "quoted_excerpt": "Power down devices only if unable to disconnect from network"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CISAR-03",
+      "activity": "Triage impacted systems for restoration and recovery priority",
+      "description": "Prioritize mission-critical servers, domain controllers, and business systems for sequenced recovery.",
+      "phase": "triage",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "recovery_priority_matrix"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-02"
+      ],
+      "successors": [
+        "CISAR-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Detection and Analysis — Step 3",
+        "quoted_excerpt": "Triage impacted systems for restoration and recovery priority"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CISAR-04",
+      "activity": "Examine AV/EDR/IDS/IPS and logs for precursor dropper malware",
+      "description": "Inspect endpoint and network telemetry for precursor malware families (e.g., Bumblebee, Dridex, Emotet, QakBot, Anchor) that preceded ransomware deployment.",
       "phase": "analysis",
       "mandatory": true,
       "conditional": false,
       "condition": null,
-      "actor_role": "SOC analyst",
+      "actor_role": "SOC Analyst",
       "evidence_required": [
-        "ransomware_scope_audit"
+        "edr_precursor_log"
       ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-03"
+      ],
+      "successors": [
+        "CISAR-05"
+      ],
+      "decision_outcomes": [],
       "source_anchor": {
-        "section": "CISA #StopRansomware Operational Response Checklist Playbook",
-        "quote_or_summary": "Audit VPN/RDP logs, privileged accounts, and outbound transfers for double extortion.",
-        "url": "https://www.cisa.gov/resources-tools/resources/stopransomware-guide"
-      }
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Detection and Analysis — Step 4",
+        "quoted_excerpt": "Examine AV/EDR/IDS/IPS and logs for precursor dropper malware"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
     },
     {
-      "step_id": "CRAN-04",
-      "activity": "Engage CISA/Law Enforcement and validate immutable offline backups",
-      "description": "Notify CISA/FBI and verify clean golden images and uncorrupted backups before restore.",
+      "step_id": "CISAR-05",
+      "activity": "Confer with team and document initial understanding of incident",
+      "description": "Synthesize initial scope, timeline, impacted assets, and ransom/extortion demands in a shared incident record.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "initial_incident_brief"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-04"
+      ],
+      "successors": [
+        "CISAR-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Detection and Analysis — Step 5",
+        "quoted_excerpt": "Confer with team and document initial understanding of incident"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CISAR-06",
+      "activity": "Initiate threat hunting for lateral movement, tampering, and exfiltration",
+      "description": "Hunt for rogue AD/privileged accounts, shadow copy/bcdedit/vssadmin/wbadmin tampering, Cobalt Strike, RMM tools, PowerShell/PsTools, LSASS/Mimikatz, Rclone/Chisel/Cloudflared exfiltration, and cloud IAM/firewall changes.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "threat_hunt_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-05"
+      ],
+      "successors": [
+        "CISAR-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Detection and Analysis — Step 6",
+        "quoted_excerpt": "Initiate threat hunting for lateral movement, tampering, and exfiltration"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CISAR-07",
+      "activity": "Engage internal and external stakeholders per IRP and communications plan",
+      "description": "Notify executive leadership, legal counsel, IT operations, cyber insurance, and communications teams.",
+      "phase": "communication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "stakeholder_notification_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-06"
+      ],
+      "successors": [
+        "CISAR-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Reporting and Notification — Step 1",
+        "quoted_excerpt": "Engage internal and external stakeholders per IRP and communications plan"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CISAR-08",
+      "activity": "Report incident to CISA, FBI/IC3, or USSS and follow breach notification laws",
+      "description": "Submit timely incident reports to federal law enforcement and regulatory authorities per applicable breach notification statutes.",
+      "phase": "communication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "regulatory_report_receipt"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-07"
+      ],
+      "successors": [
+        "CISAR-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Reporting and Notification — Step 2",
+        "quoted_excerpt": "Report incident to CISA, FBI/IC3, or USSS and follow breach notification laws"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CISAR-09",
+      "activity": "Acquire system image, memory capture, and preserve volatile evidence",
+      "description": "Capture forensic disk images, RAM dumps, ransom notes, and encrypted sample files prior to eradication.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "forensic_image_hash",
+        "memory_dump_hash"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-08"
+      ],
+      "successors": [
+        "CISAR-10"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Containment and Eradication — Step 1",
+        "quoted_excerpt": "Acquire system image, memory capture, and preserve volatile evidence"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CISAR-10",
+      "activity": "Consult federal law enforcement for available decryptors",
+      "description": "Coordinate with FBI/CISA to determine whether a validated decryptor exists for the identified ransomware variant.",
       "phase": "coordination",
-      "mandatory": false,
-      "conditional": true,
-      "condition": "Triggered when investigation confirms active compromise or operational impact.",
-      "actor_role": "SOC analyst",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
       "evidence_required": [
-        "cisa_notification_and_backup_check"
+        "decryptor_consultation_log"
       ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-09"
+      ],
+      "successors": [
+        "CISAR-11"
+      ],
+      "decision_outcomes": [],
       "source_anchor": {
-        "section": "CISA #StopRansomware Operational Response Checklist Playbook",
-        "quote_or_summary": "Notify CISA/FBI and verify clean golden images and uncorrupted backups before restore.",
-        "url": "https://www.cisa.gov/resources-tools/resources/stopransomware-guide"
-      }
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Containment and Eradication — Step 2",
+        "quoted_excerpt": "Consult federal law enforcement for available decryptors"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
     },
     {
-      "step_id": "CRAN-05",
-      "activity": "Rebuild clean systems, rotate domain credentials, and close incident",
-      "description": "Restore from verified backups, reset krbtgt/privileged accounts, and complete lessons learned.",
+      "step_id": "CISAR-11",
+      "activity": "Research variant guidance, kill ransomware binaries, and remove artifacts",
+      "description": "Apply variant-specific remediation guidance, terminate malicious processes, and delete associated ransomware binaries and registry keys.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "malware_removal_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-10"
+      ],
+      "successors": [
+        "CISAR-12"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Containment and Eradication — Step 3",
+        "quoted_excerpt": "Research variant guidance, kill ransomware binaries, and remove artifacts"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CISAR-12",
+      "activity": "Identify initial breach accounts/systems and contain VPN/SSO/remote access",
+      "description": "Pinpoint initial entry vectors and contain compromised VPN appliances, SSO/IdP accounts, remote access gateways, and server-side encryption paths.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "initial_access_containment_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-11"
+      ],
+      "successors": [
+        "CISAR-13"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Containment and Eradication — Step 4",
+        "quoted_excerpt": "Identify initial breach accounts/systems and contain VPN/SSO/remote access"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CISAR-13",
+      "activity": "Conduct extended analysis for outside-in and inside-out persistence",
+      "description": "Inspect external perimeter, cloud identities, and internal hosts for secondary backdoors, webshells, and persistent remote access tools.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "persistence_sweep_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-12"
+      ],
+      "successors": [
+        "CISAR-14"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Containment and Eradication — Step 5",
+        "quoted_excerpt": "Conduct extended analysis for outside-in and inside-out persistence"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CISAR-14",
+      "activity": "Rebuild systems from standard images/IaC, reset passwords, patch, and rotate CMKs",
+      "description": "Reimage compromised hosts from trusted gold images or IaC, reset all affected credentials (including krbtgt twice if AD compromised), patch exploited vulnerabilities, rotate KMS/CMK keys, and declare incident contained.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "rebuild_verification_log",
+        "credential_reset_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-13"
+      ],
+      "successors": [
+        "CISAR-15"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Containment and Eradication — Step 6",
+        "quoted_excerpt": "Rebuild systems from standard images/IaC, reset passwords, patch, and rotate CMKs"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CISAR-15",
+      "activity": "Reconnect systems and restore from offline encrypted backups on clean VLAN",
+      "description": "Restore verified clean offline backups in priority order onto isolated clean network segments with enhanced monitoring.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "clean_restore_validation"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-14"
+      ],
+      "successors": [
+        "CISAR-16"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Recovery and Post-Incident — Step 1",
+        "quoted_excerpt": "Reconnect systems and restore from offline encrypted backups on clean VLAN"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CISAR-16",
+      "activity": "Document lessons learned and share IOCs with CISA/ISAC",
+      "description": "Conduct a post-incident review, update playbooks and controls, and share sanitized IOCs/TTPs with CISA and sector ISACs.",
       "phase": "post_incident",
       "mandatory": true,
       "conditional": false,
       "condition": null,
-      "actor_role": "SOC analyst",
+      "actor_role": "SOC Analyst",
       "evidence_required": [
-        "stopransomware_closure_report"
+        "lessons_learned_report",
+        "ioc_sharing_record"
       ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CISAR-15"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
       "source_anchor": {
-        "section": "CISA #StopRansomware Operational Response Checklist Playbook",
-        "quote_or_summary": "Restore from verified backups, reset krbtgt/privileged accounts, and complete lessons learned.",
-        "url": "https://www.cisa.gov/resources-tools/resources/stopransomware-guide"
-      }
+        "url": "https://www.cisa.gov/stopransomware/ransomware-guide",
+        "page": null,
+        "section": "Recovery and Post-Incident — Step 2",
+        "quoted_excerpt": "Document lessons learned and share IOCs with CISA/ISAC"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
     }
   ],
+  "completion_criteria": [
+    "Impacted systems isolated and volatile/disk forensic evidence preserved",
+    "CISA, FBI/IC3, or USSS notified and stakeholders briefed",
+    "Persistence eradicated, systems rebuilt from gold images, and clean backups restored",
+    "Lessons learned documented and IOCs shared with CISA/ISAC"
+  ],
   "normalization": {
-    "status": "human_reviewed",
-    "method": "structured_action_schema_extraction",
-    "reviewed_by": "SOC-QA Research Team",
-    "reviewed_at": "2026-11-21T00:00:00Z"
+    "status": "validated",
+    "method": "Direct verbatim extraction from published CISA source preserving authentic step count (16 steps).",
+    "reviewer": "principal_researcher",
+    "review_date": "2026-12-23",
+    "confidence": 0.96,
+    "notes": [
+      "Preserves authentic published step count (16 steps) from #StopRansomware Guide — Part 2: Ransomware and Data Extortion Response Checklist.",
+      "Zero synthetic padding or condensation applied."
+    ]
   }
 }

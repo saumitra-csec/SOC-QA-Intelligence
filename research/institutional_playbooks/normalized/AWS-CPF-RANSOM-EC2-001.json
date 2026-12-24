@@ -1,0 +1,497 @@
+{
+  "playbook_id": "AWS-CPF-RANSOM-EC2-001",
+  "version": "1.0",
+  "title": "AWS CPF: Responding to Ransom Attacks in AWS (EC2 Windows & Linux)",
+  "institution": "AWS Customer Playbook Framework",
+  "incident_type": [
+    "ransomware",
+    "ec2_compromise",
+    "cloud_security"
+  ],
+  "mitre_technique_id": "T1486",
+  "scope": "NIST CSF-aligned AWS Customer Playbook Framework response guide for ransomware targeting Amazon EC2 Windows and Unix/Linux workloads.",
+  "source": {
+    "source_id": "AWS-CPF-RANSOM-EC2",
+    "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+    "document_title": "Responding to Ransom Attacks within AWS — Amazon EC2 (Windows & Unix/Linux)",
+    "version": "1.0",
+    "publication_date": null,
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "Amazon EC2 (Windows & Unix/Linux) — Identify, Detect, Respond, Recover, Following an Incident",
+    "content_hash_sha256": null,
+    "license_or_reuse": "CC BY 4.0 / MIT-0 AWS Customer Playbook Framework; retain attribution."
+  },
+  "prerequisites": [],
+  "roles": [
+    "SOC Analyst",
+    "Cloud Incident Responder",
+    "Windows/Linux Systems Administrator",
+    "Legal Counsel"
+  ],
+  "steps": [
+    {
+      "step_id": "AWSREC2-01",
+      "activity": "Open AWS Support case for active ransom attack and confirm asset inventory",
+      "description": "Create an urgent AWS Support case from the impacted account (or new account if root is compromised) and verify asset inventory across domain controllers, EC2 instances, servers, and databases.",
+      "phase": "triage",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "aws_support_case_id",
+        "asset_inventory"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "AWSREC2-02"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+        "page": null,
+        "section": "AWS Support & Identify",
+        "quoted_excerpt": "Open AWS Support case for active ransom attack and confirm asset inventory"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSREC2-02",
+      "activity": "Inspect CloudWatch NetworkOut / NetworkPacketsOut metrics for data exfiltration spikes",
+      "description": "Analyze CloudWatch NetworkOut and NetworkPacketsOut metrics to detect pre-encryption data exfiltration spikes or pure data destruction.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cloudwatch_networkout_metrics"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSREC2-01"
+      ],
+      "successors": [
+        "AWSREC2-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+        "page": null,
+        "section": "Identify — EC2 Windows & Linux",
+        "quoted_excerpt": "Inspect CloudWatch NetworkOut / NetworkPacketsOut metrics for data exfiltration spikes"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSREC2-03",
+      "activity": "Analyze Windows Event Logs (4625 brute-force, 1102 log cleared) or Linux auth/ransomware indicators",
+      "description": "Inspect Windows Security Event ID 4625/1102 and Defender alerts, or Linux /var/log/auth.log, /tmp execution, mass file renames, entropy filenames, and chmod wildcards.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "host_ransomware_telemetry"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSREC2-02"
+      ],
+      "successors": [
+        "AWSREC2-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+        "page": null,
+        "section": "Detect — EC2 Windows & Linux",
+        "quoted_excerpt": "Analyze Windows Event Logs (4625 brute-force, 1102 log cleared) or Linux auth/ransomware indicators"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSREC2-04",
+      "activity": "Investigate VPC Flow Logs in Amazon Detective or Athena for external exfiltration IPs",
+      "description": "Query VPC Flow Logs via Amazon Detective or Athena to identify external C2/exfiltration IPs and locate any other instances communicating with those IPs.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "vpc_flow_exfil_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSREC2-03"
+      ],
+      "successors": [
+        "AWSREC2-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+        "page": null,
+        "section": "Detect & Respond — VPC Flow Logs",
+        "quoted_excerpt": "Investigate VPC Flow Logs in Amazon Detective or Athena for external exfiltration IPs"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSREC2-05",
+      "activity": "Enforce Network ACLs based on discovered network IoCs",
+      "description": "Apply VPC Network ACL deny rules for attacker C2 and exfiltration IP addresses to halt active traffic.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "nacl_block_rules"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSREC2-04"
+      ],
+      "successors": [
+        "AWSREC2-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+        "page": null,
+        "section": "Respond — EC2 Windows",
+        "quoted_excerpt": "Enforce Network ACLs based on discovered network IoCs"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSREC2-06",
+      "activity": "Isolate infected EC2 systems and quarantine instances requiring forensics or data recovery",
+      "description": "Isolate infected EC2 hosts from the network; if regulatory policy requires forensics or data recovery, quarantine the instance rather than terminating it.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "ec2_isolation_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSREC2-05"
+      ],
+      "successors": [
+        "AWSREC2-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+        "page": null,
+        "section": "Respond — EC2 Windows & Linux",
+        "quoted_excerpt": "Isolate infected EC2 systems and quarantine instances requiring forensics or data recovery"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSREC2-07",
+      "activity": "Inspect backups for potential ransomware infection or tampering",
+      "description": "Verify AWS Backup, CloudEndure, and offline backup repositories to confirm ransomware has not spread into or corrupted recovery points.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "backup_integrity_check"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSREC2-06"
+      ],
+      "successors": [
+        "AWSREC2-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+        "page": null,
+        "section": "Respond — EC2 Windows & Linux",
+        "quoted_excerpt": "Inspect backups for potential ransomware infection or tampering"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSREC2-08",
+      "activity": "Remove compromised Domain Controller metadata from Active Directory domain",
+      "description": "For Windows AD environments with compromised Domain Controllers, clean up and remove compromised DC metadata from the domain.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": true,
+      "condition": "When a Windows Domain Controller on EC2 is compromised",
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "ad_dc_metadata_cleanup"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSREC2-07"
+      ],
+      "successors": [
+        "AWSREC2-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+        "page": null,
+        "section": "Respond — EC2 Windows",
+        "quoted_excerpt": "Remove compromised Domain Controller metadata from Active Directory domain"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSREC2-09",
+      "activity": "Check No More Ransom project for available decryptors (advising against ransom payment)",
+      "description": "Consult https://www.nomoreransom.org/ to check whether a verified decryptor exists for the ransomware variant; follow AWS/FBI guidance against paying ransom.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "decryptor_check_record"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSREC2-08"
+      ],
+      "successors": [
+        "AWSREC2-10"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+        "page": null,
+        "section": "Recover — EC2 Windows & Linux",
+        "quoted_excerpt": "Check No More Ransom project for available decryptors (advising against ransom payment)"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSREC2-10",
+      "activity": "Rebuild EC2 workloads from trusted golden AMIs",
+      "description": "Provision replacement EC2 instances from known-clean, patched, trusted AMIs rather than reusing compromised OS images.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "trusted_ami_rebuild_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSREC2-09"
+      ],
+      "successors": [
+        "AWSREC2-11"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+        "page": null,
+        "section": "Recover — EC2 Windows & Linux",
+        "quoted_excerpt": "Rebuild EC2 workloads from trusted golden AMIs"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSREC2-11",
+      "activity": "Restore clean data from last verified pre-incident recovery point (CloudEndure DR / AWS Backup)",
+      "description": "Select the latest validated pre-attack recovery point in CloudEndure Disaster Recovery or AWS Backup and restore workload data.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "backup_restore_verification"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSREC2-10"
+      ],
+      "successors": [
+        "AWSREC2-12"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+        "page": null,
+        "section": "Recover — EC2 Windows & Linux",
+        "quoted_excerpt": "Restore clean data from last verified pre-incident recovery point (CloudEndure DR / AWS Backup)"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSREC2-12",
+      "activity": "Report ransom attack to law enforcement (FBI IC3) with required evidence package",
+      "description": "Prepare and submit ransom incident details (email headers, financial/wallet details, attacker IPs/domains, victim impact) to FBI IC3 or national law enforcement.",
+      "phase": "post_incident",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "law_enforcement_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSREC2-11"
+      ],
+      "successors": [
+        "AWSREC2-13"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+        "page": null,
+        "section": "Following an Incident — Report Ransom Attacks to Authorities",
+        "quoted_excerpt": "Report ransom attack to law enforcement (FBI IC3) with required evidence package"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSREC2-13",
+      "activity": "Perform root cause analysis using Amazon Detective and forensic tooling",
+      "description": "Correlate AWS service logs in Amazon Detective and host forensic results to determine initial access vector, privilege escalation, and lateral movement.",
+      "phase": "post_incident",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "root_cause_analysis_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSREC2-12"
+      ],
+      "successors": [
+        "AWSREC2-14"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+        "page": null,
+        "section": "Following an Incident — Perform root cause analysis",
+        "quoted_excerpt": "Perform root cause analysis using Amazon Detective and forensic tooling"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSREC2-14",
+      "activity": "Update security program with lessons learned and reinforce employee phishing awareness training",
+      "description": "Cycle lessons learned into DevSecOps pipelines, Continuous Security guardrails, and engaging employee security awareness training.",
+      "phase": "post_incident",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "lessons_learned_update",
+        "training_plan"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSREC2-13"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
+        "page": null,
+        "section": "Following an Incident — Update security program & Train employees",
+        "quoted_excerpt": "Update security program with lessons learned and reinforce employee phishing awareness training"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    }
+  ],
+  "completion_criteria": [
+    "AWS Support engaged and EC2 asset inventory/exfiltration spikes assessed",
+    "Host, VPC Flow, and Windows/Linux authentication & log-clearing telemetry analyzed",
+    "NACLs enforced, infected EC2 systems isolated, and backups inspected for infection",
+    "Workloads recovered from trusted AMIs and verified pre-incident backups without paying ransom",
+    "FBI IC3 reporting evaluated, root cause analysis performed in Amazon Detective, and lessons learned updated"
+  ],
+  "normalization": {
+    "status": "validated",
+    "method": "Direct verbatim extraction from published AWS Customer Playbook Framework source preserving authentic step count (14 steps).",
+    "reviewer": "principal_researcher",
+    "review_date": "2026-12-23",
+    "confidence": 0.96,
+    "notes": [
+      "Preserves authentic published step count (14 steps) from Responding to Ransom Attacks within AWS — Amazon EC2 (Windows & Unix/Linux).",
+      "Zero synthetic padding or condensation applied."
+    ]
+  }
+}

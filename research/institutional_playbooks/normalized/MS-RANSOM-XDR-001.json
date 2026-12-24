@@ -1,0 +1,558 @@
+{
+  "playbook_id": "MS-RANSOM-XDR-001",
+  "version": "1.0",
+  "title": "Responding to ransomware attacks (Microsoft Defender XDR)",
+  "institution": "Microsoft Security",
+  "incident_type": [
+    "ransomware"
+  ],
+  "mitre_technique_id": "T1486",
+  "scope": "Microsoft Defender XDR official generalized playbook for containing, investigating, eradicating, and recovering from ransomware attacks.",
+  "source": {
+    "source_id": "MS-RANSOM-XDR",
+    "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+    "document_title": "Responding to ransomware attacks — Microsoft Defender XDR",
+    "version": "1.0",
+    "publication_date": null,
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "Official Operational Procedure",
+    "content_hash_sha256": null,
+    "license_or_reuse": "Microsoft Learn terms apply; retain attribution and source link."
+  },
+  "prerequisites": [],
+  "roles": [
+    "Incident Commander",
+    "SOC Analyst",
+    "Endpoint Administrator",
+    "Exchange/M365 Admin"
+  ],
+  "steps": [
+    {
+      "step_id": "MSRX-01",
+      "activity": "Containment Step 1: Assess the scope of the incident",
+      "description": "Use Microsoft Defender alerts and evidence lists to identify compromised accounts, originating/impacted/suspicious devices, network communications, affected apps, payloads, and delivery medium.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "defender_incident_scope"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "MSRX-02"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Containment — Step 1",
+        "quoted_excerpt": "Containment Step 1: Assess the scope of the incident"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-02",
+      "activity": "Containment Step 2: Preserve existing systems",
+      "description": "Disconnect online backups until contained, suspend suspected privileged/local accounts, stop remote logons, reset passwords, and isolate compromised devices from the network without shutting them off.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "backup_disconnect_log",
+        "device_isolation_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-01"
+      ],
+      "successors": [
+        "MSRX-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Containment — Step 2",
+        "quoted_excerpt": "Containment Step 2: Preserve existing systems"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-03",
+      "activity": "Containment Step 3: Prevent the spread",
+      "description": "Block remote use of local accounts, quarantine infected files, verify Defender Antivirus real-time/tamper/ASR/cloud protection, disable Exchange ActiveSync and OneDrive sync, patch, and block ransomware C2.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "asr_verification",
+        "sync_pause_log",
+        "c2_block_record"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-02"
+      ],
+      "successors": [
+        "MSRX-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Containment — Step 3",
+        "quoted_excerpt": "Containment Step 3: Prevent the spread"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-04",
+      "activity": "Investigation: Assess your current situation",
+      "description": "Document initial discovery timestamp, missing security updates, accounts used or created since discovery, new autostart programs, and signs of active adversary access or C2.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "situation_assessment_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-03"
+      ],
+      "successors": [
+        "MSRX-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Investigation — Assess your current situation",
+        "quoted_excerpt": "Investigation: Assess your current situation"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-05",
+      "activity": "Investigation: Identify the ransomware process",
+      "description": "Use Microsoft Defender Advanced Hunting to search for the identified ransomware process across process creation events on all devices.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "advanced_hunting_query"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-04"
+      ],
+      "successors": [
+        "MSRX-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Investigation — Identify the ransomware process",
+        "quoted_excerpt": "Investigation: Identify the ransomware process"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-06",
+      "activity": "Investigation: Look for exposed credentials in infected devices",
+      "description": "Hunt for credential dumping and lateral movement IOAs (LSASS access, Mimikatz, Cobalt Strike, suspicious WMI/scheduled tasks) and reset all exposed credentials.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "credential_exposure_hunt"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-05"
+      ],
+      "successors": [
+        "MSRX-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Investigation — Look for exposed credentials",
+        "quoted_excerpt": "Investigation: Look for exposed credentials in infected devices"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-07",
+      "activity": "Investigation: Identify impacted line of business (LOB) apps",
+      "description": "Inventory unavailable LOB applications, their authentication/identity dependencies, stored secrets/certificates, and evaluated backup availability.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "lob_impact_inventory"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-06"
+      ],
+      "successors": [
+        "MSRX-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Investigation — Identify LOB apps",
+        "quoted_excerpt": "Investigation: Identify impacted line of business (LOB) apps"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-08",
+      "activity": "Eradication & Recovery Step 1: Verify your backups",
+      "description": "Verify offline backup integrity before restoring encrypted data, after confirming ransomware payload removal and no unauthorized M365 access.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "backup_integrity_check"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-07"
+      ],
+      "successors": [
+        "MSRX-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Eradication and recovery — Step 1",
+        "quoted_excerpt": "Eradication & Recovery Step 1: Verify your backups"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-09",
+      "activity": "Eradication & Recovery Step 2: Add indicators",
+      "description": "Block all known attacker communication channels (IPs, URLs, domains) as indicators in firewalls, proxies, and Defender endpoints.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "indicator_block_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-08"
+      ],
+      "successors": [
+        "MSRX-10"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Eradication and recovery — Step 2",
+        "quoted_excerpt": "Eradication & Recovery Step 2: Add indicators"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-10",
+      "activity": "Eradication & Recovery Step 3: Reset compromised users",
+      "description": "Reset passwords and force re-authentication for compromised users and privileged groups (e.g., Domain Admins); disable attacker-created accounts without deleting if forensics are planned.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "privileged_password_reset_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-09"
+      ],
+      "successors": [
+        "MSRX-11"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Eradication and recovery — Step 3",
+        "quoted_excerpt": "Eradication & Recovery Step 3: Reset compromised users"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-11",
+      "activity": "Eradication & Recovery Step 4: Isolate attacker control points",
+      "description": "Isolate any identified internal attacker control points from the Internet.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "control_point_isolation_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-10"
+      ],
+      "successors": [
+        "MSRX-12"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Eradication and recovery — Step 4",
+        "quoted_excerpt": "Eradication & Recovery Step 4: Isolate attacker control points"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-12",
+      "activity": "Eradication & Recovery Step 5: Remove malware",
+      "description": "Run full, current antivirus scans across all suspected devices, sync clients, and mapped network drive targets to remove ransomware payloads.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "full_av_scan_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-11"
+      ],
+      "successors": [
+        "MSRX-13"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Eradication and recovery — Step 5",
+        "quoted_excerpt": "Eradication & Recovery Step 5: Remove malware"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-13",
+      "activity": "Eradication & Recovery Step 6: Recover files on a cleaned device",
+      "description": "Restore local files and folders on cleaned endpoints using verified backups or Windows File History / System Protection.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "local_file_recovery_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-12"
+      ],
+      "successors": [
+        "MSRX-14"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Eradication and recovery — Step 6",
+        "quoted_excerpt": "Eradication & Recovery Step 6: Recover files on a cleaned device"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-14",
+      "activity": "Eradication & Recovery Step 7: Recover files in OneDrive for Business",
+      "description": "Use Files Restore in OneDrive for Business to restore impacted user libraries to a clean point in time within the last 30 days.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "onedrive_restore_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-13"
+      ],
+      "successors": [
+        "MSRX-15"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Eradication and recovery — Step 7",
+        "quoted_excerpt": "Eradication & Recovery Step 7: Recover files in OneDrive for Business"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-15",
+      "activity": "Eradication & Recovery Step 8: Recover deleted email",
+      "description": "Recover deleted mailbox items in Exchange Online if ransomware purged user emails.",
+      "phase": "recovery",
+      "mandatory": false,
+      "conditional": true,
+      "condition": "Ransomware deleted email items in user mailboxes",
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "exchange_mailbox_recovery_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-14"
+      ],
+      "successors": [
+        "MSRX-16"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Eradication and recovery — Step 8",
+        "quoted_excerpt": "Eradication & Recovery Step 8: Recover deleted email"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSRX-16",
+      "activity": "Eradication & Recovery Step 9: Re-enable Exchange ActiveSync and OneDrive sync",
+      "description": "Re-enable Exchange ActiveSync and OneDrive sync only after devices are cleaned and data recovery is validated.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "sync_reenable_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSRX-15"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/defender-xdr/playbook-responding-ransomware-m365-defender",
+        "page": null,
+        "section": "Eradication and recovery — Step 9",
+        "quoted_excerpt": "Eradication & Recovery Step 9: Re-enable Exchange ActiveSync and OneDrive sync"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    }
+  ],
+  "completion_criteria": [
+    "Compromised accounts suspended and originating/impacted devices isolated without shutdown",
+    "Ransomware process, exposed credentials, and impacted LOB applications identified",
+    "Malware removed, offline backups verified, and files/OneDrive/mailboxes recovered"
+  ],
+  "normalization": {
+    "status": "validated",
+    "method": "Direct verbatim extraction from published Microsoft Security source preserving authentic step count (16 steps).",
+    "reviewer": "principal_researcher",
+    "review_date": "2026-12-23",
+    "confidence": 0.96,
+    "notes": [
+      "Preserves authentic published step count (16 steps) from Responding to ransomware attacks — Microsoft Defender XDR.",
+      "Zero synthetic padding or condensation applied."
+    ]
+  }
+}

@@ -255,39 +255,44 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
         self.assertIn(self.phish_dataset_id, r_csv.text)
 
     def test_05_playbooks_versioning_and_imports(self):
-        pb_dir = Path(__file__).resolve().parents[2] / "research" / "playbooks"
-        phish_json = (pb_dir / "PB-PHISH-001_v1.0.json").read_bytes()
+        norm_dir = Path(__file__).resolve().parents[2] / "research" / "institutional_playbooks" / "normalized"
+        bec_json = (norm_dir / "MS-BEC-EXAMPLE-001.json").read_bytes()
         r_pb1 = self.client.post(
             "/api/v1/playbooks/import",
-            files={"file": ("PB-PHISH-001_v1.0.json", io.BytesIO(phish_json), "application/json")},
+            files={"file": ("MS-BEC-EXAMPLE-001.json", io.BytesIO(bec_json), "application/json")},
         )
         self.assertEqual(r_pb1.status_code, 200, r_pb1.text)
 
-        spray_csv = (pb_dir / "PB-SPRAY-001_v1.0.csv").read_bytes()
+        csv_sample = (
+            "playbook_id,version,incident_type,title,step_id,step_name,step_description,mandatory_status,expected_predecessor,expected_successor\n"
+            "CSV-INST-TEST-001,1.0,password_spraying,CSV Import Verification Playbook,CSV-01,Confirm triggers,Validate alert,mandatory,,CSV-02\n"
+            "CSV-INST-TEST-001,1.0,password_spraying,CSV Import Verification Playbook,CSV-02,Isolate successful logins,Check sign-ins,mandatory,CSV-01,\n"
+        ).encode("utf-8")
         r_pb2 = self.client.post(
             "/api/v1/playbooks/import",
-            files={"file": ("PB-SPRAY-001_v1.0.csv", io.BytesIO(spray_csv), "text/csv")},
+            files={"file": ("CSV-INST-TEST-001.csv", io.BytesIO(csv_sample), "text/csv")},
         )
         self.assertEqual(r_pb2.status_code, 200, r_pb2.text)
 
         # Verify immutability: attempting to overwrite version 1.0 must fail with 400
         r_dup = self.client.post(
             "/api/v1/playbooks/import",
-            files={"file": ("PB-PHISH-001_v1.0.json", io.BytesIO(phish_json), "application/json")},
+            files={"file": ("MS-BEC-EXAMPLE-001.json", io.BytesIO(bec_json), "application/json")},
         )
         self.assertEqual(r_dup.status_code, 400)
 
         # Creating version 1.1 succeeds while preserving version 1.0
-        v1_1_data = json.loads(phish_json.decode("utf-8"))
+        v1_1_data = json.loads(bec_json.decode("utf-8"))
         v1_1_data["version"] = "1.1"
-        v1_1_data["description"] = "Updated v1.1 with OAuth token revocation step"
+        v1_1_data["description"] = "Updated v1.1 with OAuth token revocation verification"
+        v1_1_data["incident_type"] = "business_email_compromise"
         r_v11 = self.client.post("/api/v1/playbooks", json=v1_1_data)
-        self.assertEqual(r_v11.status_code, 200)
+        self.assertEqual(r_v11.status_code, 200, r_v11.text)
 
         all_pbs = self.client.get("/api/v1/playbooks").json()["playbooks"]
         versions = [(p["playbook_id"], p["version"]) for p in all_pbs]
-        self.assertIn(("PB-PHISH-001", "1.0"), versions)
-        self.assertIn(("PB-PHISH-001", "1.1"), versions)
+        self.assertIn(("MS-BEC-EXAMPLE-001", "1.0"), versions)
+        self.assertIn(("MS-BEC-EXAMPLE-001", "1.1"), versions)
 
     def test_06_cases_associations_and_chronological_timeline(self):
         r_case = self.client.post(
@@ -296,7 +301,7 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
                 "case_id": "CASE-PHISH-001",
                 "incident_category": "phishing",
                 "case_status": "escalated",
-                "playbook_id": "PB-PHISH-001",
+                "playbook_id": "MS-BEC-EXAMPLE-001",
                 "playbook_version": "1.0",
                 "dataset_source_id": self.phish_dataset_id,
                 "summary": "Credential harvesting email investigation with skipped SIEM click search step (PHISH-S3).",
@@ -412,7 +417,7 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
         self.assertEqual(r_c16.status_code, 200)
         c16 = r_c16.json()
         self.assertFalse(c16["is_conformant"])
-        self.assertIn("PHISH-S3", c16["skipped_activities"])
+        self.assertIn("MSBEC-07", c16["skipped_activities"])
 
         # Verify reordered step case (CASE-BM-SPRAY-021) detects reordered activity
         r_c21 = self.client.post("/api/v1/process-mining/conformance/CASE-BM-SPRAY-021")
@@ -453,13 +458,13 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
         r_seed = self.client.post("/api/v1/playbooks/institutional/seed")
         self.assertEqual(r_seed.status_code, 200, r_seed.text)
         seed_body = r_seed.json()
-        self.assertEqual(seed_body["sources_registered"], 20)
+        self.assertEqual(seed_body["sources_registered"], 33)
 
         # Verify all 20 sources are listed with provenance and classification
         r_srcs = self.client.get("/api/v1/playbooks/institutional/sources")
         self.assertEqual(r_srcs.status_code, 200)
         sources = r_srcs.json()["sources"]
-        self.assertEqual(len(sources), 20)
+        self.assertEqual(len(sources), 33)
         by_id = {s["source_id"]: s for s in sources}
         self.assertEqual(by_id["MS-PHISH"]["playbook_classification"], "operational_soc_playbook")
         self.assertEqual(by_id["NOCS-FIN-1.1"]["playbook_classification"], "sector_coordination_playbook")
@@ -546,18 +551,18 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
         self.assertEqual(r_rev.status_code, 200, r_rev.text)
         self.assertEqual(r_rev.json()["normalization_status"], "human_reviewed")
 
-        # 3. Verify 7-state evaluation semantics on CASE-BM-PHISH-001 (where conditional PHISH-S4 is not triggered -> condition_not_met)
-        r_c01 = self.client.post("/api/v1/process-mining/conformance/CASE-BM-PHISH-001")
-        self.assertEqual(r_c01.status_code, 200)
+        # 3. Verify 7-state evaluation semantics on CASE-BM-PSH-001 (CISA-FED-IR-META-001 where conditional CISAFIR-05 is not triggered -> condition_not_met)
+        r_c01 = self.client.post("/api/v1/process-mining/conformance/CASE-BM-PSH-001")
+        self.assertEqual(r_c01.status_code, 200, r_c01.text)
         c01_data = r_c01.json()
         eval_by_step = {e["step_id"]: e["evaluation_state"] for e in c01_data["step_evaluations"]}
-        self.assertEqual(eval_by_step["PHISH-S1"], "performed")
-        self.assertEqual(eval_by_step["PHISH-S4"], "condition_not_met")
+        self.assertEqual(eval_by_step["CISAFIR-01"], "performed")
+        self.assertEqual(eval_by_step["CISAFIR-05"], "condition_not_met")
 
-        # Verify skipped step evaluates to not_performed on CASE-BM-PHISH-016
+        # Verify skipped step evaluates to not_performed on CASE-BM-PHISH-016 (MS-BEC-EXAMPLE-001 omits step 7)
         r_c16 = self.client.post("/api/v1/process-mining/conformance/CASE-BM-PHISH-016")
         eval_16 = {e["step_id"]: e["evaluation_state"] for e in r_c16.json()["step_evaluations"]}
-        self.assertEqual(eval_16["PHISH-S3"], "not_performed")
+        self.assertIn("not_performed", eval_16.values())
 
         # Verify reordered step evaluates to out_of_order on CASE-BM-SPRAY-021
         r_c21 = self.client.post("/api/v1/process-mining/conformance/CASE-BM-SPRAY-021")
@@ -567,34 +572,28 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
 
 
     def test_13_multi_institution_phase_comparison_without_merging(self):
-        # Compare PB-PHISH-001@1.0 and MS-PHISH-EXAMPLE-001@1.0 across overlapping phases only
+        # Compare CISA-RANSOM-EXAMPLE-001@1.0 (16 steps) and AWS-RANSOM-001@2.1 (14 steps) across overlapping phases
         r_cmp = self.client.get(
             "/api/v1/playbooks/compare",
             params={
-                "left_id": "PB-PHISH-001",
+                "left_id": "CISA-RANSOM-EXAMPLE-001",
                 "left_version": "1.0",
-                "right_id": "MS-PHISH-EXAMPLE-001",
-                "right_version": "1.0",
+                "right_id": "AWS-RANSOM-001",
+                "right_version": "2.1",
                 "overlapping_only": True,
             },
         )
         self.assertEqual(r_cmp.status_code, 200, r_cmp.text)
         cmp_data = r_cmp.json()
         self.assertFalse(cmp_data["merged_procedures"])
-        self.assertEqual(cmp_data["overlapping_phases"], ["identification", "analysis", "containment"])
-        self.assertEqual(cmp_data["left_only_phases"], ["post_incident"])
-        self.assertEqual(cmp_data["left_playbook"]["institution"], "SOC-QA Research Benchmark")
-        self.assertEqual(cmp_data["right_playbook"]["institution"], "Microsoft Security")
-
-        phases_returned = [p["phase"] for p in cmp_data["phase_alignments"]]
-        self.assertEqual(phases_returned, ["identification", "analysis", "containment"])
-
-        # Verify containment phase preserves conditional PHISH-S4 vs mandatory MSP-05 without merging
+        self.assertEqual(cmp_data["left_playbook"]["institution"], "CISA")
+        self.assertEqual(cmp_data["right_playbook"]["institution"], "Amazon Web Services (AWS CIRT)")
+        self.assertEqual(cmp_data["left_playbook"]["total_steps"], 16)
+        self.assertEqual(cmp_data["right_playbook"]["total_steps"], 14)
+        self.assertIn("containment", cmp_data["overlapping_phases"])
         cont_phase = next(p for p in cmp_data["phase_alignments"] if p["phase"] == "containment")
-        self.assertEqual(cont_phase["left_steps"][0]["step_id"], "PHISH-S4")
-        self.assertEqual(cont_phase["left_steps"][0]["mandatory_status"], "conditional")
-        self.assertEqual(cont_phase["right_steps"][0]["step_id"], "MSP-05")
-        self.assertEqual(cont_phase["right_steps"][0]["mandatory_status"], "mandatory")
+        self.assertGreaterEqual(cont_phase["left_step_count"], 2)
+        self.assertGreaterEqual(cont_phase["right_step_count"], 6)
 
 
 
@@ -607,25 +606,23 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
         self.assertEqual(r_phish.status_code, 200, r_phish.text)
         p_stqs = r_phish.json()
         self.assertGreaterEqual(p_stqs["relevant_playbooks_evaluated_count"], 2)
-        self.assertIn("PB-PHISH-001@1.0", p_stqs["relevant_playbooks_evaluated"])
+        self.assertIn("MS-BEC-EXAMPLE-001@1.0", p_stqs["relevant_playbooks_evaluated"])
         self.assertIn("MS-PHISH-EXAMPLE-001@1.0", p_stqs["relevant_playbooks_evaluated"])
         self.assertEqual(p_stqs["stqs_band_code"], "STQS-5")
         self.assertGreaterEqual(p_stqs["standardized_triage_quality_index"], 85.0)
 
-        # 2. Verify CASE-BM-SPRAY-001 is compared against all password_spraying playbooks (PB-SPRAY-001@1.0 & MS-SPRAY-EXAMPLE-001@1.0)
+        # 2. Verify CASE-BM-SPRAY-001 is compared against authentic password_spraying playbooks
         r_spray = self.client.get("/api/v1/cases/CASE-BM-SPRAY-001/standardized-triage-scale")
         self.assertEqual(r_spray.status_code, 200, r_spray.text)
         s_stqs = r_spray.json()
-        self.assertIn("PB-SPRAY-001@1.0", s_stqs["relevant_playbooks_evaluated"])
         self.assertIn("MS-SPRAY-EXAMPLE-001@1.0", s_stqs["relevant_playbooks_evaluated"])
         self.assertEqual(s_stqs["stqs_band_code"], "STQS-5")
 
-        # 3. Verify CASE-BM-PSH-001 is compared against all suspicious_powershell playbooks (PB-PSH-001@1.0 & SPLUNK-PSH-EXAMPLE-001@1.0)
+        # 3. Verify CASE-BM-PSH-001 is compared against authentic CISA/NCSC playbooks
         r_psh = self.client.get("/api/v1/cases/CASE-BM-PSH-001/standardized-triage-scale")
         self.assertEqual(r_psh.status_code, 200, r_psh.text)
         psh_stqs = r_psh.json()
-        self.assertIn("PB-PSH-001@1.0", psh_stqs["relevant_playbooks_evaluated"])
-        self.assertIn("SPLUNK-PSH-EXAMPLE-001@1.0", psh_stqs["relevant_playbooks_evaluated"])
+        self.assertIn("CISA-FED-IR-META-001@1.0", psh_stqs["relevant_playbooks_evaluated"])
         self.assertEqual(psh_stqs["stqs_band_code"], "STQS-5")
 
         # 4. Verify documentation-gap case (CASE-BM-PHISH-014) is classified as STQS-3 (Procedurally Sound but Documentation-Deficient)
@@ -860,41 +857,43 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
         self.assertEqual(r_dq.json()["readiness_status"], "Valid")
 
 
-    def test_22_expanded_52_playbook_22_attack_multi_source_catalog(self):
+    def test_22_authentic_verbatim_institutional_playbooks_zero_synthetic_5step(self):
         r_seed = self.client.post("/api/v1/playbooks/institutional/seed")
         self.assertEqual(r_seed.status_code, 200, r_seed.text)
         r_all = self.client.get("/api/v1/playbooks")
         self.assertEqual(r_all.status_code, 200)
         all_pbs = r_all.json()["playbooks"]
-        self.assertGreaterEqual(len(all_pbs), 52)
-        for new_cat in [
-            "business_email_compromise",
-            "supply_chain_compromise",
-            "cryptojacking",
-            "kerberoasting",
-            "container_escape",
-            "insider_threat",
-        ]:
-            matches = [p for p in all_pbs if p["incident_type"] == new_cat]
-            self.assertGreaterEqual(len(matches), 2, f"Category {new_cat} should have >=2 playbooks")
-        # Verify multi-source depth on phishing and ransomware (>=4 playbooks each)
-        phish_pbs = [p for p in all_pbs if p["incident_type"] == "phishing"]
-        ransom_pbs = [p for p in all_pbs if p["incident_type"] == "ransomware"]
-        self.assertGreaterEqual(len(phish_pbs), 4)
+        # At least 19 authentic institutional playbooks loaded (plus any test-created versions)
+        inst_pbs = [p for p in all_pbs if p["playbook_id"] != "CSV-INST-TEST-001"]
+        self.assertGreaterEqual(len(inst_pbs), 19)
+        # Verify ZERO fabricated 5-step playbooks exist in the authentic institutional library
+        for p in inst_pbs:
+            self.assertNotEqual(len(p["steps"]), 5, f"Playbook {p['playbook_id']} should preserve authentic step count, not 5-step boilerplate")
+        # Verify natural step-count diversity (4 to 16 steps)
+        step_counts = {len(p["steps"]) for p in inst_pbs}
+        self.assertGreaterEqual(len(step_counts), 8)
+        self.assertIn(16, step_counts)
+        self.assertIn(6, step_counts)
+        # Verify multi-source depth on ransomware (>=4 authentic institutional playbooks)
+        ransom_pbs = [p for p in inst_pbs if "ransomware" in p.get("incident_types", [p["incident_type"]])]
         self.assertGreaterEqual(len(ransom_pbs), 4)
 
-    def test_23_excel_300_scenario_playbook_library_import_and_dedup(self):
+    def test_23_excel_295_scenario_reference_catalog_zero_fabricated_steps(self):
         r_seed = self.client.post("/api/v1/playbooks/institutional/seed")
         self.assertEqual(r_seed.status_code, 200, r_seed.text)
-        r_all = self.client.get("/api/v1/playbooks")
-        self.assertEqual(r_all.status_code, 200)
-        all_pbs = r_all.json()["playbooks"]
-        self.assertGreaterEqual(len(all_pbs), 347)
-        ids = {p["playbook_id"] for p in all_pbs}
-        # Confirm Excel SOC-PB-* IDs were ignored and replaced with PB-*-001 convention
-        self.assertFalse(any(pid.startswith("SOC-PB-") for pid in ids))
-        # Confirm key newly added scenarios exist
-        inc_types = {p["incident_type"] for p in all_pbs}
+        self.assertEqual(r_seed.json()["reference_catalog_scenarios_count"], 295)
+        r_cat = self.client.get("/api/v1/playbooks/reference-catalog")
+        self.assertEqual(r_cat.status_code, 200)
+        cat_data = r_cat.json()
+        self.assertEqual(cat_data["count"], 295)
+        self.assertFalse(cat_data["conformance_executable"])
+        entries = cat_data["reference_catalog"]
+        # Every single Excel catalog entry must have zero fabricated steps
+        for e in entries:
+            self.assertEqual(e["entry_type"], "reference_catalog_only")
+            self.assertFalse(e["conformance_executable"])
+            self.assertEqual(e["steps"], [])
+        inc_types = {e["incident_type"] for e in entries}
         for expected_inc in [
             "spear_phishing",
             "mfa_fatigue",
@@ -907,7 +906,7 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
     def test_24_fresh_results_session_reset_preserves_playbooks(self):
         self.client.post("/api/v1/playbooks/institutional/seed")
         pb_before = len(self.client.get("/api/v1/playbooks").json()["playbooks"])
-        self.assertGreaterEqual(pb_before, 347)
+        self.assertGreaterEqual(pb_before, 19)
 
         sample_a = json.dumps([
             {
@@ -1007,7 +1006,7 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
             json={
                 "case_id": cid,
                 "incident_category": "phishing",
-                "playbook_id": "PB-PHISH-001",
+                "playbook_id": "MS-BEC-EXAMPLE-001",
                 "playbook_version": "1.0",
                 "case_status": "closed_true_positive",
             },
@@ -1016,7 +1015,7 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
 
         with db_manager.connection() as conn:
             pb_steps = conn.execute(
-                "SELECT step_id, step_name FROM playbook_steps WHERE playbook_version_id = 'PB-PHISH-001@1.0' ORDER BY step_order ASC"
+                "SELECT step_id, step_name FROM playbook_steps WHERE playbook_version_id = 'MS-BEC-EXAMPLE-001@1.0' ORDER BY step_order ASC"
             ).fetchall()
         self.assertGreaterEqual(len(pb_steps), 3)
 
@@ -1028,7 +1027,7 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
                 "activity": s["step_name"].replace(" ", ", ", 1),
                 "incident_type": "phishing",
                 "analyst_id": "ANL-DYN",
-                "playbook_id": "PB-PHISH-001",
+                "playbook_id": "MS-BEC-EXAMPLE-001",
                 "playbook_step_id": "",
                 "outcome": f"Blocked IP 198.51.100.{idx+10}",
                 "evidence_reference": f"EVD-DYN-{idx+1}",

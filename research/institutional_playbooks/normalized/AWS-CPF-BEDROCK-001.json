@@ -1,0 +1,333 @@
+{
+  "playbook_id": "AWS-CPF-BEDROCK-001",
+  "version": "1.0",
+  "title": "AWS CPF: Security Playbook for Responding to Amazon Bedrock Security Events",
+  "institution": "AWS Customer Playbook Framework",
+  "incident_type": [
+    "cloud_resource_abuse",
+    "cloud_security",
+    "unauthorized_access"
+  ],
+  "mitre_technique_id": "T1530",
+  "scope": "AWS Customer Playbook Framework guide for investigating unauthorized model invocation, knowledge base/RAG access, agent creation, or API key abuse in Amazon Bedrock.",
+  "source": {
+    "source_id": "AWS-CPF-BEDROCK",
+    "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Bedrock_Response.md",
+    "document_title": "Security Playbook for Responding to Amazon Bedrock Security Events",
+    "version": "1.0",
+    "publication_date": null,
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "Preparation, Detection (CloudTrail Event Names, Invocation Logs, Athena DDL, API Keys)",
+    "content_hash_sha256": null,
+    "license_or_reuse": "CC BY 4.0 / MIT-0 AWS Customer Playbook Framework; retain attribution."
+  },
+  "prerequisites": [],
+  "roles": [
+    "SOC Analyst",
+    "Cloud Incident Responder",
+    "AI Security Engineer"
+  ],
+  "steps": [
+    {
+      "step_id": "AWSBED-01",
+      "activity": "Open AWS Support case and verify Alternate Security Contact if credential compromise is suspected",
+      "description": "Submit a Critical/Urgent Account & Security support case with recognition time, event timeline, collected logs, and suspected IAM User/Role ARNs.",
+      "phase": "preparation",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "aws_support_case_id"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "AWSBED-02"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Bedrock_Response.md",
+        "page": null,
+        "section": "Preparation — How to Engage AWS Support",
+        "quoted_excerpt": "Open AWS Support case and verify Alternate Security Contact if credential compromise is suspected"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSBED-02",
+      "activity": "Verify regional Bedrock availability and Model Invocation Logging configuration",
+      "description": "Confirm which AWS Regions have Bedrock active and whether region-level Model Invocation Logging (non-default) was enabled to capture prompts and responses.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "bedrock_logging_status"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSBED-01"
+      ],
+      "successors": [
+        "AWSBED-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Bedrock_Response.md",
+        "page": null,
+        "section": "Detection — Notes and Considerations",
+        "quoted_excerpt": "Verify regional Bedrock availability and Model Invocation Logging configuration"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSBED-03",
+      "activity": "Query CloudTrail (bedrock.amazonaws.com / bedrock-mantle.amazonaws.com) for Model invocation and enumeration events",
+      "description": "Audit GetFoundationModelAvailability, InvokeModel, InvokeModelWithResponseStream, ListCustomModels, ListFoundationModels, and ListProvisionedModelThroughputs.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cloudtrail_bedrock_model_events"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSBED-02"
+      ],
+      "successors": [
+        "AWSBED-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Bedrock_Response.md",
+        "page": null,
+        "section": "Detection — Events related to Models",
+        "quoted_excerpt": "Query CloudTrail (bedrock.amazonaws.com / bedrock-mantle.amazonaws.com) for Model invocation and enumeration events"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSBED-04",
+      "activity": "Audit CloudTrail for Model Invocation Logging tampering",
+      "description": "Search CloudTrail for DeleteModelInvocationLoggingConfiguration, PutModelInvocationLoggingConfiguration, and GetModelInvocationLoggingConfiguration to detect defense evasion.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cloudtrail_bedrock_logging_events"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSBED-03"
+      ],
+      "successors": [
+        "AWSBED-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Bedrock_Response.md",
+        "page": null,
+        "section": "Detection — Events related to Model Invocation Logging",
+        "quoted_excerpt": "Audit CloudTrail for Model Invocation Logging tampering"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSBED-05",
+      "activity": "Audit Knowledge Base, Data Source, and Ingestion Job events in CloudTrail",
+      "description": "Review CreateKnowledgeBase, DeleteKnowledgeBase, CreateDataSource, AssociateAgentKnowledgeBase, and StartIngestionJob for unauthorized RAG data ingestion or exposure.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cloudtrail_bedrock_kb_events"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSBED-04"
+      ],
+      "successors": [
+        "AWSBED-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Bedrock_Response.md",
+        "page": null,
+        "section": "Detection — Events related to Knowledge Bases & Job Ingestion",
+        "quoted_excerpt": "Audit Knowledge Base, Data Source, and Ingestion Job events in CloudTrail"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSBED-06",
+      "activity": "Audit Bedrock Agent creation, action groups, aliases, and invocations",
+      "description": "Inspect CreateAgent, CreateAgentActionGroup, CreateAgentAlias, PrepareAgent, InvokeAgent, and DeleteAgent events for unauthorized autonomous actions.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cloudtrail_bedrock_agent_events"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSBED-05"
+      ],
+      "successors": [
+        "AWSBED-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Bedrock_Response.md",
+        "page": null,
+        "section": "Detection — Events related to Agents",
+        "quoted_excerpt": "Audit Bedrock Agent creation, action groups, aliases, and invocations"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSBED-07",
+      "activity": "Distinguish Direct vs Knowledge Base vs Agent invocation attribution in CloudTrail",
+      "description": "Examine userIdentity fields on InvokeModel records to differentiate direct model calls from Knowledge Base or Agent-mediated invocations and check RAG Retrieve/RetrieveAndGenerate data events.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "bedrock_invocation_attribution"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSBED-06"
+      ],
+      "successors": [
+        "AWSBED-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Bedrock_Response.md",
+        "page": null,
+        "section": "Detection — Agent and Knowledge Base model invocation",
+        "quoted_excerpt": "Distinguish Direct vs Knowledge Base vs Agent invocation attribution in CloudTrail"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSBED-08",
+      "activity": "Query S3 Model Invocation Logs using Amazon Athena DDL to inspect prompts and model outputs",
+      "description": "Create the external Athena table over the S3 model invocation log bucket and query inputBodyJson, outputBodyJson, token counts, modelId, and identity ARNs.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "athena_bedrock_prompt_audit"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSBED-07"
+      ],
+      "successors": [
+        "AWSBED-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Bedrock_Response.md",
+        "page": null,
+        "section": "Detection — Athena DDL",
+        "quoted_excerpt": "Query S3 Model Invocation Logs using Amazon Athena DDL to inspect prompts and model outputs"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSBED-09",
+      "activity": "Detect and monitor Bedrock API Key creation or usage via EventBridge and SNS",
+      "description": "Verify EventBridge/SNS detections for Bedrock API Key creation or anomalous usage and revoke unauthorized keys or IAM principals.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "bedrock_apikey_audit"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSBED-08"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Bedrock_Response.md",
+        "page": null,
+        "section": "Detection — Bedrock API Keys",
+        "quoted_excerpt": "Detect and monitor Bedrock API Key creation or usage via EventBridge and SNS"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    }
+  ],
+  "completion_criteria": [
+    "AWS Support engaged if credential compromise is suspected",
+    "CloudTrail bedrock.amazonaws.com / bedrock-mantle.amazonaws.com events audited across Models, Logging, Knowledge Bases, Agents, and Ingestion Jobs",
+    "Model Invocation Logs queried in S3 via Amazon Athena DDL to inspect prompts and responses",
+    "Bedrock API key creation/usage monitored and unauthorized AI resources remediated"
+  ],
+  "normalization": {
+    "status": "validated",
+    "method": "Direct verbatim extraction from published AWS Customer Playbook Framework source preserving authentic step count (9 steps).",
+    "reviewer": "principal_researcher",
+    "review_date": "2026-12-23",
+    "confidence": 0.96,
+    "notes": [
+      "Preserves authentic published step count (9 steps) from Security Playbook for Responding to Amazon Bedrock Security Events.",
+      "Zero synthetic padding or condensation applied."
+    ]
+  }
+}

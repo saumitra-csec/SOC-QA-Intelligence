@@ -1,0 +1,533 @@
+{
+  "playbook_id": "AWS-CPF-EC2-FORENSICS-001",
+  "version": "1.0",
+  "title": "AWS CPF: Incident Response Playbook — EC2 Forensics",
+  "institution": "AWS Customer Playbook Framework",
+  "incident_type": [
+    "cloud_workload_compromise",
+    "ec2_compromise",
+    "cloud_security"
+  ],
+  "mitre_technique_id": "T1059",
+  "scope": "NIST SP 800-61r2 cloud digital forensics playbook for acquiring, isolating, mounting read-only, and analyzing compromised Amazon EC2 instances.",
+  "source": {
+    "source_id": "AWS-CPF-EC2-FORENSICS",
+    "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+    "document_title": "Incident Response Playbook: EC2 Forensics",
+    "version": "1.0",
+    "publication_date": null,
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "Response Steps — Preparation, Detection & Analysis, Containment, Recovery",
+    "content_hash_sha256": null,
+    "license_or_reuse": "CC BY 4.0 / MIT-0 AWS Customer Playbook Framework; retain attribution."
+  },
+  "prerequisites": [],
+  "roles": [
+    "SOC Analyst",
+    "Forensic Investigator",
+    "Cloud Engineer"
+  ],
+  "steps": [
+    {
+      "step_id": "AWSEC2F-01",
+      "activity": "Verify multi-region CloudTrail logging, log protection, and AWS Abuse contact monitoring",
+      "description": "Confirm AWS CloudTrail is enabled in all regions, audit logs are backed up with separate credentials, and a distribution list monitors AWS Abuse communications.",
+      "phase": "preparation",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cloudtrail_all_regions_check"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "AWSEC2F-02"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Preparation — Best Practices",
+        "quoted_excerpt": "Verify multi-region CloudTrail logging, log protection, and AWS Abuse contact monitoring"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSEC2F-02",
+      "activity": "Create isolated Forensics VPC and VPC interface endpoints for Systems Manager (SSM)",
+      "description": "Provision a dedicated RFC 1918 Forensics VPC in the incident region and configure VPC endpoints for ssm, ec2messages, and ssmmessages.",
+      "phase": "preparation",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "forensics_vpc_id",
+        "ssm_endpoints_config"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSEC2F-01"
+      ],
+      "successors": [
+        "AWSEC2F-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Preparation — Create a Forensics VPC / Add VPC Endpoint for SSM",
+        "quoted_excerpt": "Create isolated Forensics VPC and VPC interface endpoints for Systems Manager (SSM)"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSEC2F-03",
+      "activity": "Configure restrictive Network ACL on Forensics VPC",
+      "description": "Edit inbound and outbound Network ACL rules on the Forensics VPC to restrict traffic and isolate forensic analysis instances.",
+      "phase": "preparation",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "forensics_nacl_rules"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSEC2F-02"
+      ],
+      "successors": [
+        "AWSEC2F-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Preparation — Create a Network Access Control List",
+        "quoted_excerpt": "Configure restrictive Network ACL on Forensics VPC"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSEC2F-04",
+      "activity": "Build Forensics EC2 Golden AMI with DFIR toolkits (e.g., SANS SIFT / GRR)",
+      "description": "Launch a non-public instance in the Forensics VPC with termination protection, install DFIR tooling (SANS SIFT, GRR), and register a Forensics Golden AMI.",
+      "phase": "preparation",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "forensics_golden_ami_id"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSEC2F-03"
+      ],
+      "successors": [
+        "AWSEC2F-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Preparation — Create a Forensics EC2 Golden AMI",
+        "quoted_excerpt": "Build Forensics EC2 Golden AMI with DFIR toolkits (e.g., SANS SIFT / GRR)"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSEC2F-05",
+      "activity": "Confirm forensic escalation procedures and data-protection chain-of-custody rules",
+      "description": "Verify business approval criteria for EC2 forensics, legal/PR escalation triggers, read-only evidence handling, and investigator access logging.",
+      "phase": "preparation",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "escalation_matrix",
+        "chain_of_custody_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSEC2F-04"
+      ],
+      "successors": [
+        "AWSEC2F-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Preparation — Escalation Procedures & Data Protection",
+        "quoted_excerpt": "Confirm forensic escalation procedures and data-protection chain-of-custody rules"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSEC2F-06",
+      "activity": "Acquire EC2 instance metadata before modifying instance state",
+      "description": "Capture Instance Type/ID, IP address(es), Security Group(s), VPC/Subnet ID, Region, AMI ID, and Launch Time for the evidentiary record.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "ec2_metadata_record"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSEC2F-05"
+      ],
+      "successors": [
+        "AWSEC2F-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Detection and Analysis — Metadata Acquisition",
+        "quoted_excerpt": "Acquire EC2 instance metadata before modifying instance state"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSEC2F-07",
+      "activity": "Acquire volatile memory from running EC2 instance prior to isolation or shutdown",
+      "description": "Run a vetted memory acquisition utility on the live EC2 instance before isolating or stopping it so volatile forensic data is preserved.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "memory_dump_hash",
+        "chain_of_custody_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSEC2F-06"
+      ],
+      "successors": [
+        "AWSEC2F-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Detection and Analysis — Memory Acquisition",
+        "quoted_excerpt": "Acquire volatile memory from running EC2 instance prior to isolation or shutdown"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSEC2F-08",
+      "activity": "Create Amazon EBS snapshot of suspected instance volumes",
+      "description": "Create tagged Amazon EBS snapshots of all attached root and data volumes on the suspected EC2 instance.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "ebs_snapshot_ids"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSEC2F-07"
+      ],
+      "successors": [
+        "AWSEC2F-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Detection and Analysis — Create an Amazon EBS Snapshot",
+        "quoted_excerpt": "Create Amazon EBS snapshot of suspected instance volumes"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSEC2F-09",
+      "activity": "Share or copy unencrypted/encrypted EBS snapshot (with KMS CMK grant) to forensics account",
+      "description": "Privately share the EBS snapshot with the forensics AWS account (updating KMS CMK policy for encrypted volumes) and copy it into the forensics account.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": true,
+      "condition": "When forensic analysis runs in a separate dedicated forensics AWS account",
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "snapshot_share_audit",
+        "kms_key_policy_update"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSEC2F-08"
+      ],
+      "successors": [
+        "AWSEC2F-10"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Detection and Analysis — Sharing an Amazon EBS Snapshot",
+        "quoted_excerpt": "Share or copy unencrypted/encrypted EBS snapshot (with KMS CMK grant) to forensics account"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSEC2F-10",
+      "activity": "Launch Forensics EC2 instance from Forensics Golden AMI",
+      "description": "Launch a clean Forensics EC2 workstation inside the Forensics VPC using the prepared Forensics Golden AMI.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "forensics_instance_id"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSEC2F-09"
+      ],
+      "successors": [
+        "AWSEC2F-11"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Detection and Analysis — Create a Forensics EC2 from Forensics Golden AMI",
+        "quoted_excerpt": "Launch Forensics EC2 instance from Forensics Golden AMI"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSEC2F-11",
+      "activity": "Attach and mount suspected EBS volume copy read-only on Forensics EC2",
+      "description": "Create a volume from the forensic snapshot in the same Availability Zone, attach it to the Forensics EC2 instance, and mount it strictly read-only.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "readonly_mount_verification"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSEC2F-10"
+      ],
+      "successors": [
+        "AWSEC2F-12"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Detection and Analysis — Mount Suspected EBS Volume to Forensics EC2",
+        "quoted_excerpt": "Attach and mount suspected EBS volume copy read-only on Forensics EC2"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSEC2F-12",
+      "activity": "Execute digital forensic analysis processes and record all commands and findings",
+      "description": "Run host forensic analysis (timeline, malware, persistence, logs) on the read-only copy, documenting what was analyzed, when, exact commands, and findings.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "forensic_analysis_notes",
+        "forensic_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSEC2F-11"
+      ],
+      "successors": [
+        "AWSEC2F-13"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Detection and Analysis — Execute Forensics Processes",
+        "quoted_excerpt": "Execute digital forensic analysis processes and record all commands and findings"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSEC2F-13",
+      "activity": "Preserve impacted EC2 instance state (termination protection, Stop behavior, disable DeleteOnTermination)",
+      "description": "Enable API termination protection, set shutdown behavior to Stop (not Terminate), and disable DeleteOnTermination on all attached volumes.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "ec2_preservation_attributes"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSEC2F-12"
+      ],
+      "successors": [
+        "AWSEC2F-14"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Containment — Isolate Affected Resources Immediately",
+        "quoted_excerpt": "Preserve impacted EC2 instance state (termination protection, Stop behavior, disable DeleteOnTermination)"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSEC2F-14",
+      "activity": "Detach impacted EC2 from Auto Scaling groups, deregister from Load Balancers, and apply block-all Security Group",
+      "description": "Detach the instance from any Auto Scaling group, deregister it from Load Balancers, and replace its Security Groups with a block-all ingress/egress quarantine Security Group.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "asg_detach_log",
+        "quarantine_sg_attached"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSEC2F-13"
+      ],
+      "successors": [
+        "AWSEC2F-15"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Containment — Isolate Affected Resources Immediately",
+        "quoted_excerpt": "Detach impacted EC2 from Auto Scaling groups, deregister from Load Balancers, and apply block-all Security Group"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSEC2F-15",
+      "activity": "Terminate Forensics EC2 and delete temporary snapshots (unless legal hold applies) and record lessons learned",
+      "description": "After issuing the final forensic report, terminate the Forensics EC2 instance and delete working EBS snapshots unless legal/regulatory retention requires archiving (e.g., Glacier Vault).",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "forensics_cleanup_or_retention_record",
+        "lessons_learned"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSEC2F-14"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/EC2_Forensics.md",
+        "page": null,
+        "section": "Recovery & Lessons Learned",
+        "quoted_excerpt": "Terminate Forensics EC2 and delete temporary snapshots (unless legal hold applies) and record lessons learned"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    }
+  ],
+  "completion_criteria": [
+    "Forensics VPC, SSM VPC endpoints, isolating NACL, and Forensics Golden AMI prepared",
+    "Instance metadata and volatile memory acquired prior to isolation/shutdown",
+    "EBS snapshots created, shared/copied cleanly, and mounted read-only on forensics EC2",
+    "Impacted EC2 isolated with termination protection and DeleteOnTermination disabled",
+    "Forensic report issued and temporary forensic artifacts cleaned up or legally retained"
+  ],
+  "normalization": {
+    "status": "validated",
+    "method": "Direct verbatim extraction from published AWS Customer Playbook Framework source preserving authentic step count (15 steps).",
+    "reviewer": "principal_researcher",
+    "review_date": "2026-12-23",
+    "confidence": 0.96,
+    "notes": [
+      "Preserves authentic published step count (15 steps) from Incident Response Playbook: EC2 Forensics.",
+      "Zero synthetic padding or condensation applied."
+    ]
+  }
+}

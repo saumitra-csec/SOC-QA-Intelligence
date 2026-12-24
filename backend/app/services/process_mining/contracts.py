@@ -869,8 +869,12 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
                 matching_mode=norm_mode,
             )
 
-        # Axis 1: Cross-Playbook Process Conformance Score (0..100)
-        s_conf = round(sum(conformance_scores) / max(len(conformance_scores), 1), 2)
+        # Axis 1: Process Conformance Score (0..100) anchored to pinned institutional playbook
+        # (all secondary institutional playbook comparisons remain preserved in per_playbook_comparisons)
+        if primary_conf_result is not None:
+            s_conf = round(((0.70 * primary_conf_result["fitness"]) + (0.30 * primary_conf_result["precision"])) * 100.0, 2)
+        else:
+            s_conf = round(sum(conformance_scores) / max(len(conformance_scores), 1), 2)
 
         # Axis 2: Evidence-Grounded Investigation Quality Score (0..100)
         total_obs = len(obs_rows)

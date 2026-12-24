@@ -777,57 +777,56 @@ def seed_institutional_playbook_pack() -> Dict[str, Any]:
                 )
                 sources_registered += 1
 
-    # Also seed core benchmark playbooks if not yet present
+    # Seed all authentic institutional playbooks from research/institutional_playbooks/normalized/
     existing_vers = {p["playbook_version_id"] for p in list_playbooks()}
     pb_dir = root_dir / "research" / "playbooks"
     core_imported = []
-    for fname in [
-        "PB-PHISH-001_v1.0.json", "PB-SPRAY-001_v1.0.json", "PB-PSH-001_v1.0.json", "PB-PERSIST-001_v1.0.json",
-        "PB-RANSOM-001_v1.0.json", "PB-MALWARE-001_v1.0.json", "PB-TOKEN-001_v1.0.json",
-        "PB-EXFIL-001_v1.0.json", "PB-DOS-001_v1.0.json", "PB-CLOUD-IAM-001_v1.0.json",
-        "PB-RECON-001_v1.0.json", "PB-EXPLOIT-001_v1.0.json", "PB-PRIVESC-001_v1.0.json",
-        "PB-CREDDUMP-001_v1.0.json", "PB-LATERAL-001_v1.0.json", "PB-C2-001_v1.0.json",
-        "PB-BEC-001_v1.0.json", "PB-SUPCHAIN-001_v1.0.json", "PB-CRYPTO-001_v1.0.json",
-        "PB-KERB-001_v1.0.json", "PB-K8S-001_v1.0.json", "PB-INSIDER-001_v1.0.json",
-    ]:
-        fpath = pb_dir / fname
-        if fpath.exists():
-            data = json.loads(fpath.read_text(encoding="utf-8"))
-            ver_id = f"{data['playbook_id']}@{data.get('version', '1.0')}"
-            if ver_id not in existing_vers:
-                import_playbook_json(fpath.read_text(encoding="utf-8"))
-                existing_vers.add(ver_id)
-                core_imported.append(ver_id)
-
     institutional_imported = []
     if norm_dir.exists():
         for jpath in sorted(norm_dir.glob("*.json")):
             data = json.loads(jpath.read_text(encoding="utf-8"))
-            ver = str((data.get("source") or {}).get("version") or "1.0")
+            ver = str(data.get("version") or (data.get("source") or {}).get("version") or "1.0")
             ver_id = f"{data['playbook_id']}@{ver}"
             if ver_id not in existing_vers:
                 import_playbook_json(jpath.read_text(encoding="utf-8"))
                 existing_vers.add(ver_id)
                 institutional_imported.append(ver_id)
 
-    expanded_imported = 0
+    # Reference scenario catalog (295 Excel rows) is strictly non-executable (steps: [])
+    reference_catalog_count = 0
     expanded_pack = pb_dir / "expanded_scenario_pack_v1.0.json"
     if expanded_pack.exists():
         for epb in json.loads(expanded_pack.read_text(encoding="utf-8")):
+            if epb.get("entry_type") == "reference_catalog_only" or not epb.get("steps"):
+                reference_catalog_count += 1
+                continue
             ver = str(epb.get("version") or "1.0")
             ver_id = f"{epb['playbook_id']}@{ver}"
             if ver_id not in existing_vers:
                 import_playbook_json(json.dumps(epb))
                 existing_vers.add(ver_id)
-                expanded_imported += 1
 
     return {
         "sources_registered": sources_registered,
-        "expanded_scenario_playbooks_imported": expanded_imported,
+        "reference_catalog_scenarios_count": reference_catalog_count,
+        "expanded_scenario_playbooks_imported": 0,
         "core_playbooks_imported": core_imported,
         "institutional_playbooks_imported": institutional_imported,
         "total_playbooks_in_repository": len(existing_vers),
     }
+
+
+def list_reference_scenario_catalog() -> List[Dict[str, Any]]:
+    """
+    Returns the 295 non-executable reference scenario catalog entries imported from
+    SOC_Playbook_Library_300_Attack_Scenarios.xlsx (steps: [], conformance_executable: False).
+    """
+    root_dir = Path(__file__).resolve().parents[4]
+    expanded_pack = root_dir / "research" / "playbooks" / "expanded_scenario_pack_v1.0.json"
+    if not expanded_pack.exists():
+        return []
+    entries = json.loads(expanded_pack.read_text(encoding="utf-8"))
+    return [e for e in entries if e.get("entry_type") == "reference_catalog_only" or not e.get("steps")]
 
 
 def list_institutional_sources() -> List[Dict[str, Any]]:
@@ -886,7 +885,7 @@ PHASE_DIVERGENCE_NOTES = {
 
 
 def compare_playbooks_by_phase(
-    left_playbook_id: str = "PB-PHISH-001",
+    left_playbook_id: str = "MS-BEC-EXAMPLE-001",
     left_version: str = "1.0",
     right_playbook_id: str = "MS-PHISH-EXAMPLE-001",
     right_version: str = "1.0",
@@ -983,26 +982,28 @@ def compare_playbooks_by_phase(
 
 
 ATTACK_TYPE_EQUIVALENCE = {
-    "phishing": {"phishing"},
-    "password_spraying": {"password_spraying", "password_spray"},
-    "suspicious_powershell": {"suspicious_powershell", "powershell"},
-    "persistence_antiforensics": {
-        "persistence_antiforensics",
-        "confirmed_malicious_cyber_activity",
-        "major_incident_response",
-    },
+    "phishing": {"phishing", "business_email_compromise", "general_incident_response"},
+    "business_email_compromise": {"business_email_compromise", "phishing", "general_incident_response"},
+    "password_spraying": {"password_spraying", "password_spray", "confirmed_malicious_cyber_activity"},
+    "suspicious_powershell": {"suspicious_powershell", "powershell", "confirmed_malicious_cyber_activity", "general_incident_response"},
+    "persistence_antiforensics": {"persistence_antiforensics", "confirmed_malicious_cyber_activity", "major_incident_response", "general_incident_response"},
     "ransomware": {"ransomware", "major_incident_response", "confirmed_malicious_cyber_activity"},
-    "malware": {"malware", "confirmed_malicious_cyber_activity"},
-    "token_theft": {"token_theft", "confirmed_malicious_cyber_activity"},
+    "malware": {"malware", "confirmed_malicious_cyber_activity", "general_incident_response"},
+    "token_theft": {"token_theft", "cloud_iam_compromise", "confirmed_malicious_cyber_activity"},
     "data_exfiltration": {"data_exfiltration", "financial_sector_cyber_incident", "major_incident_response"},
-    "denial_of_service": {"denial_of_service", "major_incident_response"},
-    "cloud_iam_compromise": {"cloud_iam_compromise", "confirmed_malicious_cyber_activity"},
-    "reconnaissance_scanning": {"reconnaissance_scanning"},
-    "public_app_exploitation": {"public_app_exploitation"},
-    "privilege_escalation": {"privilege_escalation"},
-    "credential_dumping": {"credential_dumping"},
-    "lateral_movement": {"lateral_movement"},
-    "command_and_control": {"command_and_control"},
+    "denial_of_service": {"denial_of_service", "major_incident_response", "general_incident_response"},
+    "cloud_iam_compromise": {"cloud_iam_compromise", "token_theft", "confirmed_malicious_cyber_activity"},
+    "reconnaissance_scanning": {"reconnaissance_scanning", "confirmed_malicious_cyber_activity", "general_incident_response"},
+    "public_app_exploitation": {"public_app_exploitation", "confirmed_malicious_cyber_activity", "general_incident_response"},
+    "privilege_escalation": {"privilege_escalation", "confirmed_malicious_cyber_activity", "general_incident_response"},
+    "credential_dumping": {"credential_dumping", "confirmed_malicious_cyber_activity", "general_incident_response"},
+    "lateral_movement": {"lateral_movement", "confirmed_malicious_cyber_activity", "general_incident_response"},
+    "command_and_control": {"command_and_control", "confirmed_malicious_cyber_activity", "general_incident_response"},
+    "supply_chain_compromise": {"supply_chain_compromise", "public_app_exploitation", "confirmed_malicious_cyber_activity"},
+    "cryptojacking": {"cryptojacking", "malware", "confirmed_malicious_cyber_activity"},
+    "kerberoasting": {"kerberoasting", "confirmed_malicious_cyber_activity", "general_incident_response"},
+    "container_escape": {"container_escape", "malware", "confirmed_malicious_cyber_activity"},
+    "insider_threat": {"insider_threat", "data_exfiltration", "general_incident_response"},
 }
 
 

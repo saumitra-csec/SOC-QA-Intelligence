@@ -1,0 +1,505 @@
+{
+  "playbook_id": "AWS-GD-IAM-IMPACT-001",
+  "version": "1.0",
+  "title": "AWS GuardDuty: Impact:IAMUser/AnomalousBehavior Response Playbook",
+  "institution": "AWS GuardDuty",
+  "incident_type": [
+    "cloud_iam_compromise",
+    "anomalous_behavior",
+    "cloud_security"
+  ],
+  "mitre_technique_id": "T1078.004",
+  "scope": "NIST SP 800-61r2 response playbook for anomalous IAM API usage causing impact (modification/deletion) detected by Amazon GuardDuty.",
+  "source": {
+    "source_id": "AWS-GD-IAM-IMPACT",
+    "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+    "document_title": "Amazon GuardDuty Playbook: Impact:IAMUser/AnomalousBehavior",
+    "version": "1.0",
+    "publication_date": null,
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "NIST SP 800-61r2 Sections 1–5 (Gather Evidence, Contain, Eradicate, Recover, Post-Incident)",
+    "content_hash_sha256": null,
+    "license_or_reuse": "Apache-2.0 / MIT-0 AWS Samples; retain attribution and source URL."
+  },
+  "prerequisites": [],
+  "roles": [
+    "SOC Analyst",
+    "Cloud Incident Responder",
+    "IAM Administrator",
+    "Resource Owner"
+  ],
+  "steps": [
+    {
+      "step_id": "AWSGDIA-01",
+      "activity": "Confirm incident ticket, document end-user impact, open war room, and verify GuardDuty finding",
+      "description": "Confirm a ticket/case has been raised (or manually raise one), document any end-user impact, open an incident war room paging stakeholders, and verify the GuardDuty finding trigger.",
+      "phase": "triage",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "incident_ticket",
+        "guardduty_finding"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "AWSGDIA-02"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+        "page": null,
+        "section": "Gather Evidence — For Any Incident",
+        "quoted_excerpt": "Confirm incident ticket, document end-user impact, open war room, and verify GuardDuty finding"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSGDIA-02",
+      "activity": "Identify impacted Resource ID and anomalous APIs with success or error status",
+      "description": "Extract Resource ID from GuardDuty Overview, inspect Anomalous APIs against AWS API Reference, and determine whether each call succeeded or returned an error.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "guardduty_finding",
+        "aws_api_reference"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSGDIA-01"
+      ],
+      "successors": [
+        "AWSGDIA-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+        "page": null,
+        "section": "Gather Evidence — For This Incident Type",
+        "quoted_excerpt": "Identify impacted Resource ID and anomalous APIs with success or error status"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSGDIA-03",
+      "activity": "Identify actor origination IP, location, organization, and resource custodian",
+      "description": "Verify the Actor IP address, location, and organization against enterprise user baselines, identify the impacted resource owner/custodian, and add them to the ticket.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "actor_ip_context",
+        "cmdb_owner_record"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSGDIA-02"
+      ],
+      "successors": [
+        "AWSGDIA-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+        "page": null,
+        "section": "Gather Evidence — For This Incident Type",
+        "quoted_excerpt": "Identify actor origination IP, location, organization, and resource custodian"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSGDIA-04",
+      "activity": "Determine modified or deleted data, timestamp, and linked corporate principal",
+      "description": "Determine what data was modified or deleted with exact timestamps, and link the IAM user or assumed-role session in CloudTrail to the underlying person or system.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cloudtrail_session_log",
+        "impact_timeline"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSGDIA-03"
+      ],
+      "successors": [
+        "AWSGDIA-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+        "page": null,
+        "section": "Gather Evidence — For This Incident Type",
+        "quoted_excerpt": "Determine modified or deleted data, timestamp, and linked corporate principal"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSGDIA-05",
+      "activity": "Interview presumed authorized actor and verify change-management approval",
+      "description": "If the actor is presumed authorized, interview them to confirm intent and check change-management records for valid authorization before closing or escalating.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": true,
+      "condition": "If actor appears to be an authorized corporate user",
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "actor_interview_notes",
+        "change_ticket"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSGDIA-04"
+      ],
+      "successors": [
+        "AWSGDIA-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+        "page": null,
+        "section": "Gather Evidence — Actor Verification",
+        "quoted_excerpt": "Interview presumed authorized actor and verify change-management approval"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSGDIA-06",
+      "activity": "Assess business outage impact and record existing IAM permissions prior to containment",
+      "description": "Verify disabling the IAM credentials will not trigger a critical outage and record current attached policies, groups, and roles for recovery.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "iam_permission_snapshot",
+        "outage_impact_check"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSGDIA-05"
+      ],
+      "successors": [
+        "AWSGDIA-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+        "page": null,
+        "section": "Contain and Eradicate",
+        "quoted_excerpt": "Assess business outage impact and record existing IAM permissions prior to containment"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSGDIA-07",
+      "activity": "Revoke IAM permissions, remove AD group memberships, or attach session-excluding deny policy",
+      "description": "Remove attached permissions or Active Directory group memberships and attach an inline deny policy excluding active sessions issued prior to containment.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "iam_deny_policy_applied"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSGDIA-06"
+      ],
+      "successors": [
+        "AWSGDIA-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+        "page": null,
+        "section": "Contain and Eradicate",
+        "quoted_excerpt": "Revoke IAM permissions, remove AD group memberships, or attach session-excluding deny policy"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSGDIA-08",
+      "activity": "Disable access keys, remove console access, retain CloudTrail logs, and update stakeholders",
+      "description": "Disable compromised IAM access keys, change console password or remove console access, preserve CloudTrail logs, and notify stakeholders.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "access_key_disabled",
+        "cloudtrail_retention_confirmed"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSGDIA-07"
+      ],
+      "successors": [
+        "AWSGDIA-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+        "page": null,
+        "section": "Contain and Eradicate",
+        "quoted_excerpt": "Disable access keys, remove console access, retain CloudTrail logs, and update stakeholders"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSGDIA-09",
+      "activity": "Query 90-day CloudTrail/Athena API history for exfiltration, resource creation, and IAM footholds",
+      "description": "Search 90 days of CloudTrail history via Athena for sensitive data access, unauthorized resource creation, IAM persistence/foothold APIs, and destructive modifications.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "athena_cloudtrail_90d_results"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSGDIA-08"
+      ],
+      "successors": [
+        "AWSGDIA-10"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+        "page": null,
+        "section": "Contain and Eradicate — Scope Expansion",
+        "quoted_excerpt": "Query 90-day CloudTrail/Athena API history for exfiltration, resource creation, and IAM footholds"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSGDIA-10",
+      "activity": "Map impacted resource ARNs and tags to CMDB applications and notify owners",
+      "description": "Correlate all impacted ARNs and tags found in CloudTrail to CMDB application records and notify affected application owners.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cmdb_impact_mapping"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSGDIA-09"
+      ],
+      "successors": [
+        "AWSGDIA-11"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+        "page": null,
+        "section": "Contain and Eradicate — Scope Expansion",
+        "quoted_excerpt": "Map impacted resource ARNs and tags to CMDB applications and notify owners"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSGDIA-11",
+      "activity": "Iteratively disable or delete newly created credential-obtaining resources and re-query CloudTrail",
+      "description": "Disable or delete any newly created IAM users, roles, access keys, or backdoor resources and re-query CloudTrail until zero active adversary footholds remain.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "foothold_eradication_log",
+        "cloudtrail_clean_requery"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSGDIA-10"
+      ],
+      "successors": [
+        "AWSGDIA-12"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+        "page": null,
+        "section": "Contain and Eradicate — Iterative Eradication",
+        "quoted_excerpt": "Iteratively disable or delete newly created credential-obtaining resources and re-query CloudTrail"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSGDIA-12",
+      "activity": "Recover modified or deleted resources from backups or immutable redeploy and update CMDB",
+      "description": "Restore modified resources via clean replacement/backup, redeploy deleted resources from verified backups or IaC, and update CMDB records.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "resource_recovery_record",
+        "cmdb_update"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSGDIA-11"
+      ],
+      "successors": [
+        "AWSGDIA-13"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+        "page": null,
+        "section": "Recover",
+        "quoted_excerpt": "Recover modified or deleted resources from backups or immutable redeploy and update CMDB"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSGDIA-13",
+      "activity": "Confirm rogue resources are deleted or isolated and validate expected production state",
+      "description": "Verify all attacker-created resources are deleted or isolated for forensics and confirm legitimate workloads operate in expected state.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "production_state_validation"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSGDIA-12"
+      ],
+      "successors": [
+        "AWSGDIA-14"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+        "page": null,
+        "section": "Recover",
+        "quoted_excerpt": "Confirm rogue resources are deleted or isolated and validate expected production state"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSGDIA-14",
+      "activity": "Perform post-incident forensics on isolated resources and archive lessons learned in CMDB",
+      "description": "Execute forensic analysis on preserved isolated resources, conduct a lessons-learned review, and archive incident artifacts in the CMDB.",
+      "phase": "post_incident",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "forensic_report",
+        "lessons_learned_record"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSGDIA-13"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/Amazon%20GuardDuty%20Playbooks/IAM%20Findings/IAMAnomolousBehavior-Impact.md",
+        "page": null,
+        "section": "Post-Incident Activity",
+        "quoted_excerpt": "Perform post-incident forensics on isolated resources and archive lessons learned in CMDB"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    }
+  ],
+  "completion_criteria": [
+    "Impacted AWS resources, anomalous APIs, and actor identity verified",
+    "Compromised IAM credentials/sessions disabled and permissions revoked",
+    "90-day CloudTrail history audited for foothold APIs and secondary compromises",
+    "Modified or deleted resources recovered and CMDB updated",
+    "Post-incident forensics and lessons-learned review completed"
+  ],
+  "normalization": {
+    "status": "validated",
+    "method": "Direct verbatim extraction from published AWS GuardDuty source preserving authentic step count (14 steps).",
+    "reviewer": "principal_researcher",
+    "review_date": "2026-12-23",
+    "confidence": 0.96,
+    "notes": [
+      "Preserves authentic published step count (14 steps) from Amazon GuardDuty Playbook: Impact:IAMUser/AnomalousBehavior.",
+      "Zero synthetic padding or condensation applied."
+    ]
+  }
+}

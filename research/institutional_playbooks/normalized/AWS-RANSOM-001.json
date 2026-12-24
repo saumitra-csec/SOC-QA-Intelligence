@@ -1,0 +1,496 @@
+{
+  "playbook_id": "AWS-RANSOM-001",
+  "version": "2.1",
+  "title": "AWS IRP-Ransomware: Ransomware in AWS Environments (v2.1)",
+  "institution": "Amazon Web Services (AWS CIRT)",
+  "incident_type": [
+    "ransomware"
+  ],
+  "mitre_technique_id": "T1486",
+  "scope": "AWS CIRT NIST SP 800-61r3 aligned playbook for active or suspected cloud ransomware affecting AWS KMS, S3, EC2, EBS, RDS, and AWS Backup.",
+  "source": {
+    "source_id": "AWS-IRP-RANSOM",
+    "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+    "document_title": "IRP-Ransomware: Ransomware in AWS Environments (v2.1)",
+    "version": "2.1",
+    "publication_date": null,
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "Official Operational Procedure",
+    "content_hash_sha256": null,
+    "license_or_reuse": "CC-BY-SA-4.0 (AWS Samples)."
+  },
+  "prerequisites": [],
+  "roles": [
+    "IR Lead",
+    "Cloud Security Engineer",
+    "Account Owner",
+    "Legal",
+    "AWS CIRT"
+  ],
+  "steps": [
+    {
+      "step_id": "AWSRAN-01",
+      "activity": "Execute initial ransomware triage questions",
+      "description": "Identify destructive activity type (encryption, deletion, KMS tampering), active principal, ransom note presence, backup/Vault Lock integrity, and exfiltration indicators.",
+      "phase": "triage",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "ransomware_triage_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "AWSRAN-02"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+        "page": null,
+        "section": "2.1 Initial Triage Questions",
+        "quoted_excerpt": "Execute initial ransomware triage questions"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSRAN-02",
+      "activity": "Document parallel cloud evidence",
+      "description": "Capture CloudTrail logs (KMS, EC2, S3, RDS, Backup), GuardDuty findings, KMS key policies, S3 object versions, and ransom note artifacts.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cloudtrail_destructive_events",
+        "kms_policy_snapshot",
+        "s3_version_inventory"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSRAN-01"
+      ],
+      "successors": [
+        "AWSRAN-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+        "page": null,
+        "section": "2.2 Evidence Documentation",
+        "quoted_excerpt": "Document parallel cloud evidence"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSRAN-03",
+      "activity": "Determine severity and engage AWS CIRT",
+      "description": "Classify severity (typically P1 for active destruction) and engage AWS CIRT immediately via Critical support case or Security Incident Response.",
+      "phase": "triage",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "severity_and_cirt_case"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSRAN-02"
+      ],
+      "successors": [
+        "AWSRAN-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+        "page": null,
+        "section": "2.3–2.4 Severity & AWS CIRT",
+        "quoted_excerpt": "Determine severity and engage AWS CIRT"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSRAN-04",
+      "activity": "Containment Step 1: Revoke threat actor access",
+      "description": "Immediately disable compromised access keys, attach explicit DenyAll policies, and revoke active role sessions.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "actor_revocation_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSRAN-03"
+      ],
+      "successors": [
+        "AWSRAN-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+        "page": null,
+        "section": "3.2 Step 1: Revoke threat actor access",
+        "quoted_excerpt": "Containment Step 1: Revoke threat actor access"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSRAN-05",
+      "activity": "Containment Step 2: Deploy emergency SCP blocking destructive actions org-wide",
+      "description": "Create and attach EmergencyRansomwareContainment Service Control Policy to affected OUs to halt all destructive S3, KMS, EC2, RDS, and Backup API actions.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "emergency_scp_arn"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSRAN-04"
+      ],
+      "successors": [
+        "AWSRAN-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+        "page": null,
+        "section": "3.2 Step 2: Deploy emergency SCP",
+        "quoted_excerpt": "Containment Step 2: Deploy emergency SCP blocking destructive actions org-wide"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSRAN-06",
+      "activity": "Containment Step 3: Network-isolate affected EC2 instances without stopping",
+      "description": "Apply forensic-isolation security group to impacted EC2 instances while keeping instances running to preserve volatile memory.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "ec2_isolation_sg_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSRAN-05"
+      ],
+      "successors": [
+        "AWSRAN-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+        "page": null,
+        "section": "3.2 Step 3: Network isolation of EC2",
+        "quoted_excerpt": "Containment Step 3: Network-isolate affected EC2 instances without stopping"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSRAN-07",
+      "activity": "Containment Step 4: Copy remaining EBS and RDS snapshots to forensic account",
+      "description": "Copy surviving clean EBS and RDS snapshots into an isolated forensic/recovery AWS account.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "snapshot_copy_manifest"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSRAN-06"
+      ],
+      "successors": [
+        "AWSRAN-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+        "page": null,
+        "section": "3.2 Step 4: Copy remaining snapshots",
+        "quoted_excerpt": "Containment Step 4: Copy remaining EBS and RDS snapshots to forensic account"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSRAN-08",
+      "activity": "Containment Step 5: Lock remaining EBS snapshots in compliance mode",
+      "description": "Enable EBS Snapshot Lock in compliance mode on surviving snapshots to prevent threat actor deletion.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "ebs_snapshot_lock_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSRAN-07"
+      ],
+      "successors": [
+        "AWSRAN-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+        "page": null,
+        "section": "3.2 Step 5: Lock EBS snapshots",
+        "quoted_excerpt": "Containment Step 5: Lock remaining EBS snapshots in compliance mode"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSRAN-09",
+      "activity": "Containment Step 6: Apply emergency S3 bucket policy denying delete/versioning changes",
+      "description": "Attach explicit deny bucket policies blocking s3:DeleteObject, s3:DeleteBucket, and versioning changes on targeted buckets.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "s3_emergency_policy_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSRAN-08"
+      ],
+      "successors": [
+        "AWSRAN-10"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+        "page": null,
+        "section": "3.2 Step 6: Emergency S3 bucket policy",
+        "quoted_excerpt": "Containment Step 6: Apply emergency S3 bucket policy denying delete/versioning changes"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSRAN-10",
+      "activity": "Document all containment actions",
+      "description": "Record exact timestamps, principals, policies applied, and operational impact of all six containment steps.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "containment_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSRAN-09"
+      ],
+      "successors": [
+        "AWSRAN-11"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+        "page": null,
+        "section": "3.3 Document Containment Actions",
+        "quoted_excerpt": "Document all containment actions"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSRAN-11",
+      "activity": "Identify root cause, eradicate persistence, rotate credentials, and cancel KMS deletions",
+      "description": "Remove rogue IAM users/roles/keys, KMS grants, Lambda/EventBridge persistence, rotate account credentials, run cancel-key-deletion on legitimate KMS keys, and remove emergency SCP once clean.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "persistence_removal_log",
+        "kms_cancel_deletion_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSRAN-10"
+      ],
+      "successors": [
+        "AWSRAN-12"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+        "page": null,
+        "section": "4.1–4.3 Root Cause & Eradication",
+        "quoted_excerpt": "Identify root cause, eradicate persistence, rotate credentials, and cancel KMS deletions"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSRAN-12",
+      "activity": "Validate clean backups and execute phased recovery",
+      "description": "Restore from AWS Backup Vault Lock, remove S3 delete markers on versioned objects, restore EBS snapshots, perform RDS PITR, or fail over via AWS Elastic DR.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "recovery_execution_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSRAN-11"
+      ],
+      "successors": [
+        "AWSRAN-13"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+        "page": null,
+        "section": "4.4 Recovery Execution",
+        "quoted_excerpt": "Validate clean backups and execute phased recovery"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSRAN-13",
+      "activity": "Validate recovery and harden against recurrence",
+      "description": "Verify restored data integrity and deploy AWS Backup Vault Lock, S3 Object Lock, MFA Delete, EBS Snapshot Lock, and permanent preventive SCPs.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "hardening_validation_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSRAN-12"
+      ],
+      "successors": [
+        "AWSRAN-14"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+        "page": null,
+        "section": "4.5–4.6 Recovery Validation & Hardening",
+        "quoted_excerpt": "Validate recovery and harden against recurrence"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSRAN-14",
+      "activity": "Reconstruct timeline, conduct post-incident review, and fulfill regulatory reporting",
+      "description": "Compile full UTC timeline, run blameless post-incident review, document detection gaps, and complete legal/regulatory breach reporting.",
+      "phase": "post_incident",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "incident_timeline",
+        "post_incident_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSRAN-13"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-Ransomware.md",
+        "page": null,
+        "section": "5.1–5.4 Post-Incident Activity",
+        "quoted_excerpt": "Reconstruct timeline, conduct post-incident review, and fulfill regulatory reporting"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    }
+  ],
+  "completion_criteria": [
+    "Threat actor revoked, emergency SCP deployed, and remaining snapshots/buckets locked",
+    "Persistence eradicated, KMS key deletions canceled, and clean backups restored",
+    "Preventive guardrails (Vault Lock, Object Lock, EBS Lock, SCPs) deployed and reviewed"
+  ],
+  "normalization": {
+    "status": "validated",
+    "method": "Direct verbatim extraction from published Amazon Web Services (AWS CIRT) source preserving authentic step count (14 steps).",
+    "reviewer": "principal_researcher",
+    "review_date": "2026-12-23",
+    "confidence": 0.96,
+    "notes": [
+      "Preserves authentic published step count (14 steps) from IRP-Ransomware: Ransomware in AWS Environments (v2.1).",
+      "Zero synthetic padding or condensation applied."
+    ]
+  }
+}

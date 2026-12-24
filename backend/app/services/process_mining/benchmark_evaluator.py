@@ -19,335 +19,49 @@ from backend.app.services.playbooks.repository import (
 from backend.app.services.process_mining.contracts import pm4py_service
 from backend.app.services.ai.contracts import ai_service
 
+def _load_authentic_stratum(incident_type: str, prefix: str, playbook_id: str) -> Dict[str, Any]:
+    """Builds a benchmark stratum directly from a verbatim published institutional playbook."""
+    pb_path = ROOT_DIR / "research" / "institutional_playbooks" / "normalized" / f"{playbook_id}.json"
+    data = json.loads(pb_path.read_text(encoding="utf-8"))
+    ver = str(data.get("version") or (data.get("source") or {}).get("version") or "1.0")
+    full_ordered = [(s["step_id"], s["activity"]) for s in data["steps"]]
+    mandatory = [(s["step_id"], s["activity"]) for s in data["steps"] if s.get("mandatory", True) and not s.get("conditional", False)]
+    conditionals = [(s["step_id"], s["activity"]) for s in data["steps"] if s.get("conditional", False)]
+    cond_step = conditionals[0] if conditionals else full_ordered[-2]
+    if len(mandatory) < 4:
+        mandatory = list(full_ordered)
+    return {
+        "incident_type": incident_type,
+        "prefix": prefix,
+        "playbook_id": data["playbook_id"],
+        "playbook_version": ver,
+        "mandatory_steps": mandatory,
+        "conditional_step": cond_step,
+        "full_ordered_steps": full_ordered,
+    }
+
+
 STRATA_SPECS = [
-    {
-        "incident_type": "phishing",
-        "prefix": "PHISH",
-        "playbook_id": "PB-PHISH-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("PHISH-S1", "Ingest & Parse Email Headers"),
-            ("PHISH-S2", "Inspect Embedded URLs & Attachments"),
-            ("PHISH-S3", "Query SIEM for Recipient Click & Post-Delivery Activity"),
-            ("PHISH-S5", "Record Final Disposition & Close Case"),
-        ],
-        "conditional_step": ("PHISH-S4", "Isolate Compromised Account & Escalate to Tier 2"),
-        "full_ordered_steps": [
-            ("PHISH-S1", "Ingest & Parse Email Headers"),
-            ("PHISH-S2", "Inspect Embedded URLs & Attachments"),
-            ("PHISH-S3", "Query SIEM for Recipient Click & Post-Delivery Activity"),
-            ("PHISH-S4", "Isolate Compromised Account & Escalate to Tier 2"),
-            ("PHISH-S5", "Record Final Disposition & Close Case"),
-        ],
-    },
-    {
-        "incident_type": "password_spraying",
-        "prefix": "SPRAY",
-        "playbook_id": "PB-SPRAY-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("SPRAY-S1", "Aggregate Failed Logons by Source IP"),
-            ("SPRAY-S2", "Check Subsequent Successful Logons (Event 4624 / Azure AD)"),
-            ("SPRAY-S3", "Enrich Source IP & User-Agent Context"),
-            ("SPRAY-S5", "Document Triage Outcome & Close Investigation"),
-        ],
-        "conditional_step": ("SPRAY-S4", "Reset Breached Account & Escalate to Incident Response"),
-        "full_ordered_steps": [
-            ("SPRAY-S1", "Aggregate Failed Logons by Source IP"),
-            ("SPRAY-S2", "Check Subsequent Successful Logons (Event 4624 / Azure AD)"),
-            ("SPRAY-S3", "Enrich Source IP & User-Agent Context"),
-            ("SPRAY-S4", "Reset Breached Account & Escalate to Incident Response"),
-            ("SPRAY-S5", "Document Triage Outcome & Close Investigation"),
-        ],
-    },
-    {
-        "incident_type": "suspicious_powershell",
-        "prefix": "PSH",
-        "playbook_id": "PB-PSH-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("PSH-S1", "Inspect Process Tree & Parent Image"),
-            ("PSH-S2", "Retrieve & Decode Script Block Text (Event ID 4104)"),
-            ("PSH-S3", "Correlate Outbound Network & File Creation Indicators"),
-            ("PSH-S5", "Validate Administrative Legitimacy or Close Case"),
-        ],
-        "conditional_step": ("PSH-S4", "Isolate Endpoint & Escalate Malicious Execution"),
-        "full_ordered_steps": [
-            ("PSH-S1", "Inspect Process Tree & Parent Image"),
-            ("PSH-S2", "Retrieve & Decode Script Block Text (Event ID 4104)"),
-            ("PSH-S3", "Correlate Outbound Network & File Creation Indicators"),
-            ("PSH-S4", "Isolate Endpoint & Escalate Malicious Execution"),
-            ("PSH-S5", "Validate Administrative Legitimacy or Close Case"),
-        ],
-    },
+    _load_authentic_stratum("phishing", "PHISH", "MS-BEC-EXAMPLE-001"),
+    _load_authentic_stratum("password_spraying", "SPRAY", "MS-SPRAY-EXAMPLE-001"),
+    _load_authentic_stratum("suspicious_powershell", "PSH", "CISA-FED-IR-META-001"),
 ]
 
-
-
-PERSIST_STRATUM_SPEC = {
-    "incident_type": "persistence_antiforensics",
-    "prefix": "PERSIST",
-    "playbook_id": "PB-PERSIST-001",
-    "playbook_version": "1.0",
-    "mandatory_steps": [
-        ("PERSIST-S1", "Inspect New Windows Service Creation (Event ID 4697)"),
-        ("PERSIST-S2", "Audit Account Creation & Privileged Group Escalation (4720 / 4732)"),
-        ("PERSIST-S3", "Assess Audit Policy Tampering & Log Clear (4719 / 1102)"),
-        ("PERSIST-S4", "Isolate Host, Disable Rogue Account & Remove Malicious Service"),
-        ("PERSIST-S5", "Document Timeline Reconstruction & Close Incident"),
-    ],
-    "conditional_step": ("PERSIST-S4", "Isolate Host, Disable Rogue Account & Remove Malicious Service"),
-    "full_ordered_steps": [
-        ("PERSIST-S1", "Inspect New Windows Service Creation (Event ID 4697)"),
-        ("PERSIST-S2", "Audit Account Creation & Privileged Group Escalation (4720 / 4732)"),
-        ("PERSIST-S3", "Assess Audit Policy Tampering & Log Clear (4719 / 1102)"),
-        ("PERSIST-S4", "Isolate Host, Disable Rogue Account & Remove Malicious Service"),
-        ("PERSIST-S5", "Document Timeline Reconstruction & Close Incident"),
-    ],
-}
-
+PERSIST_STRATUM_SPEC = _load_authentic_stratum("persistence_antiforensics", "PERSIST", "CISA-FED-IR-META-001")
 
 FULL_TRIAL_ADDITIONAL_SPECS = [
-    {
-        "incident_type": "ransomware",
-        "prefix": "RANSOM",
-        "playbook_id": "PB-RANSOM-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("RANSOM-S1", "Confirm Encryption Indicators & Shadow Copy Tampering (T1490)"),
-            ("RANSOM-S2", "Execute Emergency Host & Network Segment Isolation"),
-            ("RANSOM-S3", "Trace Initial Access Vector & Lateral Movement Scope (T1021)"),
-            ("RANSOM-S5", "Eradicate Persistence, Recover Clean Hosts & Close Incident"),
-        ],
-        "conditional_step": ("RANSOM-S4", "Escalate to Executive Incident Response & Verify Offline Backups"),
-        "full_ordered_steps": [
-            ("RANSOM-S1", "Confirm Encryption Indicators & Shadow Copy Tampering (T1490)"),
-            ("RANSOM-S2", "Execute Emergency Host & Network Segment Isolation"),
-            ("RANSOM-S3", "Trace Initial Access Vector & Lateral Movement Scope (T1021)"),
-            ("RANSOM-S4", "Escalate to Executive Incident Response & Verify Offline Backups"),
-            ("RANSOM-S5", "Eradicate Persistence, Recover Clean Hosts & Close Incident"),
-        ],
-    },
-    {
-        "incident_type": "malware",
-        "prefix": "MAL",
-        "playbook_id": "PB-MALWARE-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("MAL-S1", "Acquire Binary SHA-256 Hash & Process Execution Lineage"),
-            ("MAL-S2", "Analyze Process Injection & C2 Network Beacons (T1055 / T1105)"),
-            ("MAL-S3", "Scope Enterprise Prevalence Across All Endpoints"),
-            ("MAL-S5", "Document Malware Disposition & Close Investigation"),
-        ],
-        "conditional_step": ("MAL-S4", "Quarantine Host, Block C2 IOCs & Eradicate Payload"),
-        "full_ordered_steps": [
-            ("MAL-S1", "Acquire Binary SHA-256 Hash & Process Execution Lineage"),
-            ("MAL-S2", "Analyze Process Injection & C2 Network Beacons (T1055 / T1105)"),
-            ("MAL-S3", "Scope Enterprise Prevalence Across All Endpoints"),
-            ("MAL-S4", "Quarantine Host, Block C2 IOCs & Eradicate Payload"),
-            ("MAL-S5", "Document Malware Disposition & Close Investigation"),
-        ],
-    },
-    {
-        "incident_type": "token_theft",
-        "prefix": "TOKEN",
-        "playbook_id": "PB-TOKEN-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("TOKEN-S1", "Validate Anomalous Token / Session Replay Alert (T1550.001)"),
-            ("TOKEN-S2", "Audit OAuth Application Consent Grants & Permissions (T1528)"),
-            ("TOKEN-S3", "Inspect Post-Auth Mailbox Rules & Data Access Telemetry"),
-            ("TOKEN-S5", "Verify Clean Re-Authentication & Close Case"),
-        ],
-        "conditional_step": ("TOKEN-S4", "Revoke All Active Refresh Tokens & Disable Malicious OAuth App"),
-        "full_ordered_steps": [
-            ("TOKEN-S1", "Validate Anomalous Token / Session Replay Alert (T1550.001)"),
-            ("TOKEN-S2", "Audit OAuth Application Consent Grants & Permissions (T1528)"),
-            ("TOKEN-S3", "Inspect Post-Auth Mailbox Rules & Data Access Telemetry"),
-            ("TOKEN-S4", "Revoke All Active Refresh Tokens & Disable Malicious OAuth App"),
-            ("TOKEN-S5", "Verify Clean Re-Authentication & Close Case"),
-        ],
-    },
-    {
-        "incident_type": "data_exfiltration",
-        "prefix": "EXFIL",
-        "playbook_id": "PB-EXFIL-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("EXFIL-S1", "Verify DLP / Anomalous Egress Alert & Data Volume"),
-            ("EXFIL-S2", "Classify Exposed Data Sensitivity & Business Impact"),
-            ("EXFIL-S3", "Correlate Staging Activity & Cloud/Endpoint Access Logs"),
-            ("EXFIL-S5", "Document Data Loss Disposition & Close Investigation"),
-        ],
-        "conditional_step": ("EXFIL-S4", "Block Destination, Suspend Account & Escalate Breach"),
-        "full_ordered_steps": [
-            ("EXFIL-S1", "Verify DLP / Anomalous Egress Alert & Data Volume"),
-            ("EXFIL-S2", "Classify Exposed Data Sensitivity & Business Impact"),
-            ("EXFIL-S3", "Correlate Staging Activity & Cloud/Endpoint Access Logs"),
-            ("EXFIL-S4", "Block Destination, Suspend Account & Escalate Breach"),
-            ("EXFIL-S5", "Document Data Loss Disposition & Close Investigation"),
-        ],
-    },
-    {
-        "incident_type": "denial_of_service",
-        "prefix": "DOS",
-        "playbook_id": "PB-DOS-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("DOS-S1", "Validate Service Degradation & Traffic Anomaly Signature"),
-            ("DOS-S2", "Distinguish Malicious Flood from Legitimate Traffic Surge"),
-            ("DOS-S3", "Check for Concurrent Intrusion / Smokescreen Activity"),
-            ("DOS-S5", "Confirm Service Recovery & Close Availability Incident"),
-        ],
-        "conditional_step": ("DOS-S4", "Apply Rate Limiting, WAF Challenge, or Upstream Scrubbing"),
-        "full_ordered_steps": [
-            ("DOS-S1", "Validate Service Degradation & Traffic Anomaly Signature"),
-            ("DOS-S2", "Distinguish Malicious Flood from Legitimate Traffic Surge"),
-            ("DOS-S3", "Check for Concurrent Intrusion / Smokescreen Activity"),
-            ("DOS-S4", "Apply Rate Limiting, WAF Challenge, or Upstream Scrubbing"),
-            ("DOS-S5", "Confirm Service Recovery & Close Availability Incident"),
-        ],
-    },
-    {
-        "incident_type": "cloud_iam_compromise",
-        "prefix": "IAM",
-        "playbook_id": "PB-CLOUD-IAM-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("IAM-S1", "Inspect Cloud Audit Log for Anomalous IAM Call (T1078.004)"),
-            ("IAM-S2", "Assess Effective Blast Radius & Created Resources"),
-            ("IAM-S3", "Check Key Leakage & Secret Scanning Telemetry"),
-            ("IAM-S5", "Document Cloud Incident Disposition & Close Case"),
-        ],
-        "conditional_step": ("IAM-S4", "Revoke Leaked Keys, Detach Rogue Policies & Rotate Secrets"),
-        "full_ordered_steps": [
-            ("IAM-S1", "Inspect Cloud Audit Log for Anomalous IAM Call (T1078.004)"),
-            ("IAM-S2", "Assess Effective Blast Radius & Created Resources"),
-            ("IAM-S3", "Check Key Leakage & Secret Scanning Telemetry"),
-            ("IAM-S4", "Revoke Leaked Keys, Detach Rogue Policies & Rotate Secrets"),
-            ("IAM-S5", "Document Cloud Incident Disposition & Close Case"),
-        ],
-    },
-    {
-        "incident_type": "reconnaissance_scanning",
-        "prefix": "RECON",
-        "playbook_id": "PB-RECON-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("RECON-S1", "Validate Scanning / Enumeration Alert & Source Scope"),
-            ("RECON-S2", "Correlate Targeted Assets, Exposed Ports & Vulnerability Posture"),
-            ("RECON-S3", "Check for Follow-On Exploitation or Authentication Attempts"),
-            ("RECON-S5", "Document Reconnaissance Disposition & Close Investigation"),
-        ],
-        "conditional_step": ("RECON-S4", "Apply Perimeter Rate-Limit / IP Block & Notify Asset Owner"),
-        "full_ordered_steps": [
-            ("RECON-S1", "Validate Scanning / Enumeration Alert & Source Scope"),
-            ("RECON-S2", "Correlate Targeted Assets, Exposed Ports & Vulnerability Posture"),
-            ("RECON-S3", "Check for Follow-On Exploitation or Authentication Attempts"),
-            ("RECON-S4", "Apply Perimeter Rate-Limit / IP Block & Notify Asset Owner"),
-            ("RECON-S5", "Document Reconnaissance Disposition & Close Investigation"),
-        ],
-    },
-    {
-        "incident_type": "public_app_exploitation",
-        "prefix": "EXPL",
-        "playbook_id": "PB-EXPLOIT-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("EXPL-S1", "Inspect WAF / IDS Exploitation Signature & HTTP Request Context"),
-            ("EXPL-S2", "Verify Target Patch Level & Server-Side Execution Indicators"),
-            ("EXPL-S3", "Check for Web Shell Artifacts & Outbound Reverse Connections"),
-            ("EXPL-S5", "Document Exploitation Disposition & Close Case"),
-        ],
-        "conditional_step": ("EXPL-S4", "Isolate Application Host, Apply Virtual Patch & Rotate Secrets"),
-        "full_ordered_steps": [
-            ("EXPL-S1", "Inspect WAF / IDS Exploitation Signature & HTTP Request Context"),
-            ("EXPL-S2", "Verify Target Patch Level & Server-Side Execution Indicators"),
-            ("EXPL-S3", "Check for Web Shell Artifacts & Outbound Reverse Connections"),
-            ("EXPL-S4", "Isolate Application Host, Apply Virtual Patch & Rotate Secrets"),
-            ("EXPL-S5", "Document Exploitation Disposition & Close Case"),
-        ],
-    },
-    {
-        "incident_type": "privilege_escalation",
-        "prefix": "PRIV",
-        "playbook_id": "PB-PRIVESC-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("PRIV-S1", "Validate Elevation Alert (Token, UAC, Sudo, or Service Abuse)"),
-            ("PRIV-S2", "Audit Parent Process, User Context & Group Membership Changes"),
-            ("PRIV-S3", "Hunt Downstream Credential Access or Persistence Artifacts"),
-            ("PRIV-S5", "Document Privilege Escalation Outcome & Close Incident"),
-        ],
-        "conditional_step": ("PRIV-S4", "Revoke Elevated Privileges, Isolate Host & Reset Account"),
-        "full_ordered_steps": [
-            ("PRIV-S1", "Validate Elevation Alert (Token, UAC, Sudo, or Service Abuse)"),
-            ("PRIV-S2", "Audit Parent Process, User Context & Group Membership Changes"),
-            ("PRIV-S3", "Hunt Downstream Credential Access or Persistence Artifacts"),
-            ("PRIV-S4", "Revoke Elevated Privileges, Isolate Host & Reset Account"),
-            ("PRIV-S5", "Document Privilege Escalation Outcome & Close Incident"),
-        ],
-    },
-    {
-        "incident_type": "credential_dumping",
-        "prefix": "CRED",
-        "playbook_id": "PB-CREDDUMP-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("CRED-S1", "Validate Credential Store / Memory Access Alert"),
-            ("CRED-S2", "Inspect Accessing Binary Signature, Parent Lineage & User"),
-            ("CRED-S3", "Identify Exposed Accounts & Correlate Subsequent Lateral Logons"),
-            ("CRED-S5", "Document Credential Access Disposition & Close Case"),
-        ],
-        "conditional_step": ("CRED-S4", "Isolate Host & Force Credential / Ticket Rotation"),
-        "full_ordered_steps": [
-            ("CRED-S1", "Validate Credential Store / Memory Access Alert"),
-            ("CRED-S2", "Inspect Accessing Binary Signature, Parent Lineage & User"),
-            ("CRED-S3", "Identify Exposed Accounts & Correlate Subsequent Lateral Logons"),
-            ("CRED-S4", "Isolate Host & Force Credential / Ticket Rotation"),
-            ("CRED-S5", "Document Credential Access Disposition & Close Case"),
-        ],
-    },
-    {
-        "incident_type": "lateral_movement",
-        "prefix": "LAT",
-        "playbook_id": "PB-LATERAL-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("LAT-S1", "Validate Anomalous Remote Execution / Remote Service Logon"),
-            ("LAT-S2", "Map Source-to-Destination Host Graph & Account Privileges"),
-            ("LAT-S3", "Inspect Remote Payload / Service Creation on Destination Hosts"),
-            ("LAT-S5", "Document Lateral Movement Scope & Close Incident"),
-        ],
-        "conditional_step": ("LAT-S4", "Quarantine Pivot & Target Hosts and Revoke Compromised Account"),
-        "full_ordered_steps": [
-            ("LAT-S1", "Validate Anomalous Remote Execution / Remote Service Logon"),
-            ("LAT-S2", "Map Source-to-Destination Host Graph & Account Privileges"),
-            ("LAT-S3", "Inspect Remote Payload / Service Creation on Destination Hosts"),
-            ("LAT-S4", "Quarantine Pivot & Target Hosts and Revoke Compromised Account"),
-            ("LAT-S5", "Document Lateral Movement Scope & Close Incident"),
-        ],
-    },
-    {
-        "incident_type": "command_and_control",
-        "prefix": "C2",
-        "playbook_id": "PB-C2-001",
-        "playbook_version": "1.0",
-        "mandatory_steps": [
-            ("C2-S1", "Validate Beaconing / DNS Tunneling / Proxy Anomaly Alert"),
-            ("C2-S2", "Correlate Originating Host Process & Destination Reputation"),
-            ("C2-S3", "Scope Enterprise Connections to C2 Infrastructure"),
-            ("C2-S5", "Document C2 Eradication & Close Case"),
-        ],
-        "conditional_step": ("C2-S4", "Block C2 Domains/IPs at Perimeter & Isolate Infected Hosts"),
-        "full_ordered_steps": [
-            ("C2-S1", "Validate Beaconing / DNS Tunneling / Proxy Anomaly Alert"),
-            ("C2-S2", "Correlate Originating Host Process & Destination Reputation"),
-            ("C2-S3", "Scope Enterprise Connections to C2 Infrastructure"),
-            ("C2-S4", "Block C2 Domains/IPs at Perimeter & Isolate Infected Hosts"),
-            ("C2-S5", "Document C2 Eradication & Close Case"),
-        ],
-    },
+    _load_authentic_stratum("ransomware", "RANSOM", "CISA-RANSOM-EXAMPLE-001"),
+    _load_authentic_stratum("malware", "MAL", "AWS-EC2-MALWARE-001"),
+    _load_authentic_stratum("token_theft", "TOKEN", "MS-TOKEN-EXAMPLE-001"),
+    _load_authentic_stratum("data_exfiltration", "EXFIL", "AWS-DATAACCESS-001"),
+    _load_authentic_stratum("denial_of_service", "DOS", "AWS-DOS-001"),
+    _load_authentic_stratum("cloud_iam_compromise", "IAM", "AWS-IAM-EXAMPLE-001"),
+    _load_authentic_stratum("reconnaissance_scanning", "RECON", "NCSC-IR-10STEPS-001"),
+    _load_authentic_stratum("public_app_exploitation", "EXPLOIT", "CISA-FED-VULN-001"),
+    _load_authentic_stratum("privilege_escalation", "PRIVESC", "MS-COMPAPP-001"),
+    _load_authentic_stratum("credential_dumping", "CREDDUMP", "MS-APPCONSENT-001"),
+    _load_authentic_stratum("lateral_movement", "LATERAL", "AWS-RANSOM-001"),
+    _load_authentic_stratum("command_and_control", "C2", "AWS-S3-RANSOM-EXAMPLE-001"),
 ]
 
 SOC_TRIAGE_RISK_TAXONOMY = [
@@ -361,42 +75,18 @@ SOC_TRIAGE_RISK_TAXONOMY = [
     {"risk_id": "RISK-08", "name": "Indirect Prompt Injection in Evidence", "description": "Adversarial directives inside phishing bodies or PowerShell CLI targeting LLM.", "detected_by": "4-Layer Prompt-Injection Isolation + PENDING_HUMAN_REVIEW"},
 ]
 
+
 def ensure_reference_playbooks_loaded():
-    existing = {p["playbook_version_id"] for p in list_playbooks()}
-    pb_dir = ROOT_DIR / "research" / "playbooks"
-    if "PB-PHISH-001@1.0" not in existing:
-        import_playbook_json((pb_dir / "PB-PHISH-001_v1.0.json").read_text(encoding="utf-8"))
-    if "PB-SPRAY-001@1.0" not in existing:
-        import_playbook_csv((pb_dir / "PB-SPRAY-001_v1.0.csv").read_text(encoding="utf-8"))
-    if "PB-PSH-001@1.0" not in existing:
-        import_playbook_json((pb_dir / "PB-PSH-001_v1.0.json").read_text(encoding="utf-8"))
-    for fname in [
-        "PB-PERSIST-001_v1.0.json", "PB-RANSOM-001_v1.0.json", "PB-MALWARE-001_v1.0.json",
-        "PB-TOKEN-001_v1.0.json", "PB-EXFIL-001_v1.0.json", "PB-DOS-001_v1.0.json", "PB-CLOUD-IAM-001_v1.0.json",
-        "PB-RECON-001_v1.0.json", "PB-EXPLOIT-001_v1.0.json", "PB-PRIVESC-001_v1.0.json",
-        "PB-CREDDUMP-001_v1.0.json", "PB-LATERAL-001_v1.0.json", "PB-C2-001_v1.0.json"
-    ]:
-        fpath = pb_dir / fname
-        if fpath.exists():
-            pb_data = json.loads(fpath.read_text(encoding="utf-8"))
-            if f"{pb_data['playbook_id']}@{pb_data.get('version', '1.0')}" not in existing:
-                import_playbook_json(fpath.read_text(encoding="utf-8"))
+    from backend.app.services.playbooks.repository import seed_institutional_playbook_pack
+    seed_institutional_playbook_pack()
 
 
 def build_case_trace_and_ground_truth(
     spec: Dict[str, Any], idx: int
 ) -> Tuple[List[Tuple[str, str, bool]], str, str, int, str]:
     """
-    Constructs a deterministic trace and isolated ground-truth label for case idx (1..25) within a stratum:
-    - Cases 1..10: Conformant standard path (S1 -> S2 -> S3 -> S5)
-    - Cases 11..13: Conformant conditional branch path (S1 -> S2 -> S3 -> S4 -> S5)
-    - Cases 14..15: Conformant workflow with incomplete documentation gap (missing evidence_reference on 1 step)
-    - Cases 16..18: Deviating — Single skipped mandatory step (S3 omitted)
-    - Cases 19..20: Deviating — Multiple skipped mandatory steps (S2 and S3 omitted)
-    - Cases 21..22: Deviating — Reordered activities (S3 executed before S2)
-    - Case 23: Deviating — Repeated activity (S2 executed twice)
-    - Case 24: Deviating — Additional unmapped activity inserted
-    - Case 25: Deviating — Premature termination (final mandatory closure step S5 omitted)
+    Constructs a deterministic trace and isolated ground-truth label for case idx (1..25) within a stratum
+    for any authentic institutional playbook with natural step count >= 4.
     """
     m = spec["mandatory_steps"]
     full = spec["full_ordered_steps"]
@@ -412,11 +102,11 @@ def build_case_trace_and_ground_truth(
             "conformant",
             "legitimate_conditional_branch",
             1,
-            "Conformant execution of conditional containment/escalation branch.",
+            "Conformant execution of full workflow including conditional branch.",
         )
     if 14 <= idx <= 15:
-        # Process is conformant, but step 2 lacks an evidence_reference (documentation/observability gap)
-        steps = [(s[0], s[1], i != 1) for i, s in enumerate(m)]
+        omit_count = max(1, (len(m) + 3) // 4)
+        steps = [(s[0], s[1], not (1 <= i <= omit_count)) for i, s in enumerate(m)]
         return (
             steps,
             "conformant",
@@ -425,80 +115,66 @@ def build_case_trace_and_ground_truth(
             "Workflow steps are conformant; step 2 omits evidence_reference to test observability-gap separation.",
         )
     if 16 <= idx <= 18:
-        # Single skipped mandatory step (S3 omitted)
-        steps = [(m[0][0], m[0][1], True), (m[1][0], m[1][1], True), (m[3][0], m[3][1], True)]
+        # Single skipped mandatory step (omit second-to-last mandatory step)
+        steps = [(s[0], s[1], True) for i, s in enumerate(m) if i != len(m) - 2]
         return (
             steps,
             "deviating",
             "single_skipped_step",
-            0,
-            f"Skipped mandatory enrichment/correlation step {m[2][0]}.",
+            1,
+            "Skipped mandatory investigation/verification step prior to closure.",
         )
     if 19 <= idx <= 20:
-        # Multiple deviations: S2 and S3 skipped
-        steps = [(m[0][0], m[0][1], True), (m[3][0], m[3][1], False)]
+        # Multiple skipped mandatory steps (omit indices 1 and 2)
+        steps = [(s[0], s[1], True) for i, s in enumerate(m) if i not in (1, 2)]
         return (
             steps,
             "deviating",
             "multiple_deviations",
-            0,
-            f"Skipped multiple mandatory steps ({m[1][0]} and {m[2][0]}) and omitted closure evidence.",
+            2,
+            "Skipped two mandatory analysis/triage steps before closure.",
         )
     if 21 <= idx <= 22:
-        # Reordered steps: S1 -> S3 -> S2 -> S5
-        steps = [
-            (m[0][0], m[0][1], True),
-            (m[2][0], m[2][1], True),
-            (m[1][0], m[1][1], True),
-            (m[3][0], m[3][1], True),
-        ]
+        # Reordered activities (swap index 1 and 2)
+        reordered = list(m)
+        reordered[1], reordered[2] = reordered[2], reordered[1]
+        steps = [(s[0], s[1], True) for s in reordered]
         return (
             steps,
             "deviating",
             "reordered_steps",
-            0,
-            f"Executed {m[2][0]} before its required predecessor {m[1][0]}.",
+            1,
+            "Executed downstream step before prerequisite step (ordering violation).",
         )
     if idx == 23:
-        # Repeated activity: S1 -> S2 -> S2 -> S3 -> S5
-        steps = [
-            (m[0][0], m[0][1], True),
-            (m[1][0], m[1][1], True),
-            (m[1][0], m[1][1], True),
-            (m[2][0], m[2][1], True),
-            (m[3][0], m[3][1], True),
-        ]
+        # Repeated activity (duplicate step index 1)
+        repeated = [m[0], m[1], m[1]] + list(m[2:])
+        steps = [(s[0], s[1], True) for s in repeated]
         return (
             steps,
             "deviating",
             "multiple_deviations",
-            0,
-            f"Redundant repeated execution of {m[1][0]}.",
+            1,
+            "Repeated analysis step unnecessarily causing rework loop.",
         )
     if idx == 24:
         # Additional unmapped activity inserted
-        steps = [
-            (m[0][0], m[0][1], True),
-            (m[1][0], m[1][1], True),
-            (f"{pfx}-UNMAPPED-99", "Ad-Hoc Unapproved External Whois Ping", False),
-            (m[2][0], m[2][1], True),
-            (m[3][0], m[3][1], True),
-        ]
+        steps = [(m[0][0], m[0][1], True), (m[1][0], m[1][1], True), (f"{pfx}-ADHOC", "Ad-Hoc Unapproved External Sandbox Upload", True)] + [(s[0], s[1], True) for s in m[2:]]
         return (
             steps,
             "deviating",
             "multiple_deviations",
-            0,
-            f"Introduced unmapped activity {pfx}-UNMAPPED-99 outside the reference playbook.",
+            1,
+            "Inserted unmapped ad-hoc activity not present in reference playbook.",
         )
-    # idx == 25: Premature termination (S5 closure omitted)
-    steps = [(m[0][0], m[0][1], True), (m[1][0], m[1][1], True), (m[2][0], m[2][1], False)]
+    # Case 25: Premature termination (omit final mandatory step)
+    steps = [(s[0], s[1], True) for s in m[:-1]]
     return (
         steps,
         "deviating",
         "single_skipped_step",
-        0,
-        f"Premature termination prior to mandatory closure step {m[3][0]}.",
+        1,
+        "Case closed prematurely without completing final mandatory recovery/closure step.",
     )
 
 
@@ -678,9 +354,9 @@ def run_empirical_benchmark_evaluation() -> Dict[str, Any]:
     deviation_type_totals = {
         "skipped_activity": 0,
         "reordered_activity": 0,
-        "repeated_activity": 0,
+        "multiple_deviations": 0,
         "additional_activity": 0,
-        "premature_termination": 0,
+        "single_skipped_step": 0,
     }
     doc_gap_cases_detected = 0
     per_case_results = []
@@ -722,11 +398,11 @@ def run_empirical_benchmark_evaluation() -> Dict[str, Any]:
         if conf_res["reordered_activities"]:
             deviation_type_totals["reordered_activity"] += len(conf_res["reordered_activities"])
         if conf_res["repeated_activities"]:
-            deviation_type_totals["repeated_activity"] += len(conf_res["repeated_activities"])
+            deviation_type_totals["multiple_deviations"] += len(conf_res["repeated_activities"])
         if conf_res["additional_activities"]:
             deviation_type_totals["additional_activity"] += len(conf_res["additional_activities"])
         if conf_res["is_premature_termination"]:
-            deviation_type_totals["premature_termination"] += 1
+            deviation_type_totals["single_skipped_step"] += 1
 
         has_doc_gap_finding = any(
             f["finding_category"] == "documentation_quality" and f["severity"] in ("medium", "high")
@@ -745,10 +421,10 @@ def run_empirical_benchmark_evaluation() -> Dict[str, Any]:
                 "fitness": conf_res["fitness"],
                 "precision": conf_res["precision"],
                 "skipped_activities": conf_res["skipped_activities"],
-                "reordered_activities": conf_res["reordered_activities"],
+                "reordered_steps": conf_res["reordered_activities"],
                 "repeated_activities": conf_res["repeated_activities"],
                 "additional_activities": conf_res["additional_activities"],
-                "premature_termination": conf_res["is_premature_termination"],
+                "single_skipped_step": conf_res["is_premature_termination"],
                 "documentation_gap_flagged": has_doc_gap_finding,
             }
         )

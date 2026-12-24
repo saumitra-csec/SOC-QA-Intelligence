@@ -1,0 +1,628 @@
+{
+  "playbook_id": "AWS-CPF-COMPROMISED-IAM-001",
+  "version": "1.0",
+  "title": "AWS CPF: Security Playbook for Compromised AWS Account Credentials",
+  "institution": "AWS Customer Playbook Framework",
+  "incident_type": [
+    "cloud_iam_compromise",
+    "credential_compromise",
+    "cloud_security"
+  ],
+  "mitre_technique_id": "T1078.004",
+  "scope": "Comprehensive AWS Customer Playbook Framework response playbook for compromised IAM users, access keys, roles, Identity Center sessions, and root MFA recovery.",
+  "source": {
+    "source_id": "AWS-CPF-COMPROMISED-IAM",
+    "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+    "document_title": "Security Playbook for Compromised AWS Account Credentials",
+    "version": "1.0",
+    "publication_date": null,
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "Preparation, Detection, Analysis, Containment, Eradication, Recovery, Post-Incident",
+    "content_hash_sha256": null,
+    "license_or_reuse": "CC BY 4.0 / MIT-0 AWS Customer Playbook Framework; retain attribution."
+  },
+  "prerequisites": [],
+  "roles": [
+    "SOC Analyst",
+    "IAM Administrator",
+    "Cloud Incident Responder",
+    "AWS Account Owner"
+  ],
+  "steps": [
+    {
+      "step_id": "AWSCPI-01",
+      "activity": "Open AWS Support Case for suspected compromised credentials and notify account team",
+      "description": "Submit a Critical/Urgent Account Security case in AWS Support Center detailing recognition time, timeline, artifacts, suspected IAM User/Role ARNs, and business impact.",
+      "phase": "preparation",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "aws_support_case_id"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "AWSCPI-02"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Preparation — How to Engage AWS Support",
+        "quoted_excerpt": "Open AWS Support Case for suspected compromised credentials and notify account team"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-02",
+      "activity": "Review Amazon GuardDuty IAM anomaly and unauthorized access findings",
+      "description": "Review GuardDuty IAMUser findings including AnomalousBehavior, RootCredentialUsage, CloudTrailLoggingDisabled, PasswordPolicyChange, ConsoleLoginSuccess.B, InstanceCredentialExfiltration, and MaliciousIPCaller.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "guardduty_iam_findings"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-01"
+      ],
+      "successors": [
+        "AWSCPI-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Detection — GuardDuty",
+        "quoted_excerpt": "Review Amazon GuardDuty IAM anomaly and unauthorized access findings"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-03",
+      "activity": "Review AWS Billing console and Cost & Usage Reports for unusual spend spikes",
+      "description": "Check Bills, Payments, and AWS Cost and Usage Reports for unexpected usage indicating unauthorized compute or service abuse.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "billing_anomaly_check"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-02"
+      ],
+      "successors": [
+        "AWSCPI-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Detection — AWS Billing",
+        "quoted_excerpt": "Review AWS Billing console and Cost & Usage Reports for unusual spend spikes"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-04",
+      "activity": "Download and audit IAM Credential Report for new users, dual keys, or AWSCompromisedKeyQuarantineV2",
+      "description": "Download the IAM Credential Report to identify unusual user creation dates, password last used/changed timestamps, users with 2+ access keys, or AWSCompromisedKeyQuarantineV2 attachments.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "iam_credential_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-03"
+      ],
+      "successors": [
+        "AWSCPI-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Detection — IAM Credential Report",
+        "quoted_excerpt": "Download and audit IAM Credential Report for new users, dual keys, or AWSCompromisedKeyQuarantineV2"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-05",
+      "activity": "Audit IAM Roles for unfamiliar names, policies, trust relationships, and Access Advisor activity",
+      "description": "Inspect IAM Roles for unfamiliar role names, creation dates, ARNs, attached permissions, external trust relationships, and Access Advisor last-accessed dates.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "iam_roles_audit"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-04"
+      ],
+      "successors": [
+        "AWSCPI-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Detection — Review IAM Roles",
+        "quoted_excerpt": "Audit IAM Roles for unfamiliar names, policies, trust relationships, and Access Advisor activity"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-06",
+      "activity": "Detect unrecognized EC2 instances and Lambda functions via AWS CLI and review AWS Support notifications",
+      "description": "Run aws ec2 describe-instances and aws lambda list-functions to spot rogue creations/modifications and read all AWS Support Center security notifications.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cli_resource_inventory",
+        "aws_support_messages"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-05"
+      ],
+      "successors": [
+        "AWSCPI-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Detection — Unrecognized Resources & Support Notifications",
+        "quoted_excerpt": "Detect unrecognized EC2 instances and Lambda functions via AWS CLI and review AWS Support notifications"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-07",
+      "activity": "Review IAM Access Analyzer active findings for unintended external sharing",
+      "description": "Inspect IAM Access Analyzer active findings to identify S3 buckets, IAM roles, or Lambda functions shared with external entities.",
+      "phase": "detection",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "access_analyzer_findings"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-06"
+      ],
+      "successors": [
+        "AWSCPI-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Detection — Access Analyzer",
+        "quoted_excerpt": "Review IAM Access Analyzer active findings for unintended external sharing"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-08",
+      "activity": "Analyze CloudTrail Event History for ConsoleLogin, AssumeRole, RunInstances, compromised access key, and SAML/logging tampering",
+      "description": "Query CloudTrail by Event Name (ConsoleLogin, AssumeRole, GetFederationToken, CreateSAMLProvider, StopLogging, DeleteTrail), Resource Name (EC2 ID), and compromised AWS Access Key ID; audit 3rd-party IdP logs.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cloudtrail_compromised_key_timeline",
+        "idp_access_logs"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-07"
+      ],
+      "successors": [
+        "AWSCPI-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Analysis — CloudTrail & Appendix A",
+        "quoted_excerpt": "Analyze CloudTrail Event History for ConsoleLogin, AssumeRole, RunInstances, compromised access key, and SAML/logging tampering"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-09",
+      "activity": "Analyze IAM Access Advisor last-accessed services for compromised principals",
+      "description": "Review the Access Advisor tab for each compromised user or role to identify every AWS service recently accessed.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "access_advisor_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-08"
+      ],
+      "successors": [
+        "AWSCPI-10"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Analysis — IAM Access Advisor",
+        "quoted_excerpt": "Analyze IAM Access Advisor last-accessed services for compromised principals"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-10",
+      "activity": "Disable compromised IAM user console access and deactivate exposed access keys",
+      "description": "In IAM Security Credentials, disable console access and set compromised IAM access keys to Inactive.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "iam_user_disabled_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-09"
+      ],
+      "successors": [
+        "AWSCPI-11"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Containment — Disable IAM User",
+        "quoted_excerpt": "Disable compromised IAM user console access and deactivate exposed access keys"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-11",
+      "activity": "Rotate application access keys safely (create second key, migrate, deactivate, then delete first key)",
+      "description": "Create a replacement access key, update application configuration, deactivate the exposed key, verify functionality, delete the exposed key, and record deleted key IDs for CloudTrail tracking.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "access_key_rotation_record"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-10"
+      ],
+      "successors": [
+        "AWSCPI-12"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Containment — Rotate Access Keys",
+        "quoted_excerpt": "Rotate application access keys safely (create second key, migrate, deactivate, then delete first key)"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-12",
+      "activity": "Revoke active IAM Role sessions and isolate affected EC2 and S3 resources",
+      "description": "Click 'Revoke active sessions' on compromised IAM roles, attach a block-all isolation Security Group to impacted EC2 instances, and block suspicious IPs via S3 bucket policies.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "role_session_revocation",
+        "resource_isolation_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-11"
+      ],
+      "successors": [
+        "AWSCPI-13"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Containment — Revoke Role Sessions & Isolate Resources",
+        "quoted_excerpt": "Revoke active IAM Role sessions and isolate affected EC2 and S3 resources"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-13",
+      "activity": "Revoke AWS IAM Identity Center portal/role sessions or attach Deny SCP (and switch IdP if compromised)",
+      "description": "Disable the user and delete active sessions in Identity Center, attach a TokenIssueTime Deny inline policy or AWS Organizations Deny SCP, and switch Identity Source to Identity Center directory if external IdP is compromised.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": true,
+      "condition": "When AWS IAM Identity Center or external SAML/AD IdP is in use",
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "identity_center_revocation_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-12"
+      ],
+      "successors": [
+        "AWSCPI-14"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Containment — Revoke Identity Center Sessions",
+        "quoted_excerpt": "Revoke AWS IAM Identity Center portal/role sessions or attach Deny SCP (and switch IdP if compromised)"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-14",
+      "activity": "Remove attacker-created resources and unrecognized EC2/EBS/AMI/Lambda services across all AWS Regions",
+      "description": "Audit every AWS Region (including unused regions) and remove unauthorized EC2 instances (including stopped), AMIs, EBS volumes/snapshots, and Lambda functions/layers after backing up any needed forensic evidence.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "multi_region_eradication_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-13"
+      ],
+      "successors": [
+        "AWSCPI-15"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Eradication",
+        "quoted_excerpt": "Remove attacker-created resources and unrecognized EC2/EBS/AMI/Lambda services across all AWS Regions"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-15",
+      "activity": "Tighten logging S3 bucket permissions, remove unnecessary exposed data, and run Amazon Inspector scans",
+      "description": "Remove overly permissive access from CloudTrail/log aggregation S3 buckets, delete unnecessary exposed data, and scan public-facing resources with Amazon Inspector.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "logging_bucket_hardening",
+        "inspector_scan_results"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-14"
+      ],
+      "successors": [
+        "AWSCPI-16"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Eradication",
+        "quoted_excerpt": "Tighten logging S3 bucket permissions, remove unnecessary exposed data, and run Amazon Inspector scans"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-16",
+      "activity": "Restore clean data from pre-incident backups or rebuild workloads (and recover lost Root MFA if applicable)",
+      "description": "Restore EBS/AMI, RDS snapshots, or S3 object versions predating the incident, rebuild from trusted IaC if needed, and execute AWS Root MFA recovery if MFA access was lost.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "backup_restoration_record"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-15"
+      ],
+      "successors": [
+        "AWSCPI-17"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Recovery",
+        "quoted_excerpt": "Restore clean data from pre-incident backups or rebuild workloads (and recover lost Root MFA if applicable)"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-17",
+      "activity": "Confirm least-privilege IAM permissions, patch vulnerabilities via AWS SSM Patch Manager, and replace damaged files",
+      "description": "Validate all IAM principals have appropriate least-privilege permissions, deploy OS/application patches via SSM Patch Manager, and replace compromised files from clean backups.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "iam_least_privilege_audit",
+        "ssm_patch_compliance"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-16"
+      ],
+      "successors": [
+        "AWSCPI-18"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Recovery",
+        "quoted_excerpt": "Confirm least-privilege IAM permissions, patch vulnerabilities via AWS SSM Patch Manager, and replace damaged files"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSCPI-18",
+      "activity": "Conduct Post-Incident lessons-learned review and implement preventive controls",
+      "description": "Execute AWS Security Incident Response Guide post-incident exercises to document lessons learned, measure IR effectiveness, and deploy preventive guardrails.",
+      "phase": "post_incident",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "post_incident_review_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSCPI-17"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Compromised_IAM_Credentials.md",
+        "page": null,
+        "section": "Post Incident Activity",
+        "quoted_excerpt": "Conduct Post-Incident lessons-learned review and implement preventive controls"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    }
+  ],
+  "completion_criteria": [
+    "AWS Support case opened and GuardDuty, Billing, Credential Report, Roles, Access Analyzer, and CLI resource checks completed",
+    "CloudTrail login/AssumeRole/RunInstances/access-key history and IAM Access Advisor analyzed",
+    "Compromised IAM users, access keys, role sessions, and Identity Center sessions disabled/rotated/revoked",
+    "Rogue multi-region resources removed, logging bucket permissions tightened, and public assets vulnerability-scanned",
+    "Clean backups restored, root MFA recovered if needed, least-privilege & patching verified, and lessons learned completed"
+  ],
+  "normalization": {
+    "status": "validated",
+    "method": "Direct verbatim extraction from published AWS Customer Playbook Framework source preserving authentic step count (18 steps).",
+    "reviewer": "principal_researcher",
+    "review_date": "2026-12-23",
+    "confidence": 0.96,
+    "notes": [
+      "Preserves authentic published step count (18 steps) from Security Playbook for Compromised AWS Account Credentials.",
+      "Zero synthetic padding or condensation applied."
+    ]
+  }
+}

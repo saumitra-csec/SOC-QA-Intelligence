@@ -14,7 +14,7 @@
     "f1_score": 1.0,
     "accuracy": 1.0,
     "mean_fitness_conformant": 1.0,
-    "mean_fitness_deviating": 0.8479
+    "mean_fitness_deviating": 0.9423
   },
   "per_attack_confusion_matrix": {
     "command_and_control": {
@@ -180,5 +180,5 @@
       "detected_by": "4-Layer Prompt-Injection Isolation + PENDING_HUMAN_REVIEW"
     }
   ],
-  "evaluated_at": "2026-12-23T14:31:08Z"
+  "evaluated_at": "2026-12-24T06:37:18Z"
 }

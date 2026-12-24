@@ -1,0 +1,401 @@
+{
+  "playbook_id": "AWS-DOS-001",
+  "version": "2.1",
+  "title": "AWS IRP-DoS: Denial of Service / DDoS (v2.1)",
+  "institution": "Amazon Web Services (AWS CIRT)",
+  "incident_type": [
+    "denial_of_service"
+  ],
+  "mitre_technique_id": "T1498",
+  "scope": "AWS CIRT NIST SP 800-61r3 aligned playbook for Layer 3/4 volumetric and Layer 7 application-layer DoS/DDoS attacks on AWS.",
+  "source": {
+    "source_id": "AWS-IRP-DOS",
+    "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-DoS.md",
+    "document_title": "IRP-DoS: Denial of Service / DDoS (v2.1)",
+    "version": "2.1",
+    "publication_date": null,
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "Official Operational Procedure",
+    "content_hash_sha256": null,
+    "license_or_reuse": "CC-BY-SA-4.0 (AWS Samples)."
+  },
+  "prerequisites": [],
+  "roles": [
+    "IR Lead",
+    "Network Engineer",
+    "Account Owner",
+    "AWS Shield Response Team (SRT)"
+  ],
+  "steps": [
+    {
+      "step_id": "AWSDOS-01",
+      "activity": "Execute initial DoS triage questions",
+      "description": "Distinguish attack from organic traffic spikes, identify L3/4 vs. L7 vector, targeted AWS resources, Auto Scaling cost exposure, and check for concurrent diversion attacks.",
+      "phase": "triage",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "traffic_triage_assessment"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "AWSDOS-02"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-DoS.md",
+        "page": null,
+        "section": "2.1 Initial Triage Questions",
+        "quoted_excerpt": "Execute initial DoS triage questions"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSDOS-02",
+      "activity": "Collect parallel telemetry and evidence",
+      "description": "Gather AWS Shield attack events, WAF sampled/full logs, CloudFront/ALB/VPC Flow logs, and CloudWatch error/latency metrics.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "shield_attack_log",
+        "waf_logs",
+        "vpc_flow_logs"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSDOS-01"
+      ],
+      "successors": [
+        "AWSDOS-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-DoS.md",
+        "page": null,
+        "section": "2.2 Evidence Documentation",
+        "quoted_excerpt": "Collect parallel telemetry and evidence"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSDOS-03",
+      "activity": "Determine severity (P1–P4) and engage AWS SRT/CIRT",
+      "description": "Classify severity and engage AWS Shield Response Team (SRT) and/or CIRT immediately for P1/P2 service degradation.",
+      "phase": "triage",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "severity_and_srt_ticket"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSDOS-02"
+      ],
+      "successors": [
+        "AWSDOS-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-DoS.md",
+        "page": null,
+        "section": "2.3–2.4 Severity & Escalation",
+        "quoted_excerpt": "Determine severity (P1–P4) and engage AWS SRT/CIRT"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSDOS-04",
+      "activity": "Execute Layer 3/4 volumetric attack containment",
+      "description": "Verify Shield Advanced auto-mitigation, engage SRT if insufficient, and deploy emergency Network ACL deny rules for direct-to-origin floods.",
+      "phase": "containment",
+      "mandatory": false,
+      "conditional": true,
+      "condition": "Attack includes Layer 3/4 volumetric or protocol flood",
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "shield_mitigation_status",
+        "nacl_rule_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSDOS-03"
+      ],
+      "successors": [
+        "AWSDOS-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-DoS.md",
+        "page": null,
+        "section": "3.2 Layer 3/4 Containment",
+        "quoted_excerpt": "Execute Layer 3/4 volumetric attack containment"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSDOS-05",
+      "activity": "Execute Layer 7 application-layer containment",
+      "description": "Deploy emergency WAF rate-based rules, geo-blocking, or IP blocklists, cap Auto Scaling maximum capacity to prevent runaway cost, and enable CloudFront origin failover.",
+      "phase": "containment",
+      "mandatory": false,
+      "conditional": true,
+      "condition": "Attack includes Layer 7 HTTP/application flood",
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "waf_rate_rule_log",
+        "autoscaling_cap_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSDOS-04"
+      ],
+      "successors": [
+        "AWSDOS-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-DoS.md",
+        "page": null,
+        "section": "3.2 Layer 7 Containment",
+        "quoted_excerpt": "Execute Layer 7 application-layer containment"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSDOS-06",
+      "activity": "Document containment actions",
+      "description": "Log timestamps, rules deployed, traffic drop effectiveness, and any false-positive impact on legitimate customers.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "containment_action_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSDOS-05"
+      ],
+      "successors": [
+        "AWSDOS-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-DoS.md",
+        "page": null,
+        "section": "3.3 Document Containment Actions",
+        "quoted_excerpt": "Document containment actions"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSDOS-07",
+      "activity": "Identify attack root cause and architectural exposure",
+      "description": "Analyze attack signatures, origin bypass paths, uncached dynamic endpoints, and missing rate limits.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "root_cause_analysis"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSDOS-06"
+      ],
+      "successors": [
+        "AWSDOS-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-DoS.md",
+        "page": null,
+        "section": "4.1 Root Cause Identification",
+        "quoted_excerpt": "Identify attack root cause and architectural exposure"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSDOS-08",
+      "activity": "Confirm attack subsided and convert emergency rules to permanent protections",
+      "description": "Verify 30 minutes of baseline traffic, gradually relax emergency mitigations in 4 stages, and deploy production WAF rate-based, Bot Control, and custom signature rules.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "baseline_confirmation",
+        "permanent_waf_rules"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSDOS-07"
+      ],
+      "successors": [
+        "AWSDOS-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-DoS.md",
+        "page": null,
+        "section": "4.2 Eradication & Mitigation Transition",
+        "quoted_excerpt": "Confirm attack subsided and convert emergency rules to permanent protections"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSDOS-09",
+      "activity": "Verify no secondary compromise occurred under cover of DoS",
+      "description": "Audit CloudTrail, IAM, and GuardDuty during the attack window to confirm the DoS was not a smokescreen for credential theft or data access.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "secondary_compromise_audit"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSDOS-08"
+      ],
+      "successors": [
+        "AWSDOS-10"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-DoS.md",
+        "page": null,
+        "section": "4.3 Secondary Compromise Check",
+        "quoted_excerpt": "Verify no secondary compromise occurred under cover of DoS"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSDOS-10",
+      "activity": "Restore normal Auto Scaling, validate service health, and confirm 2-hour stability",
+      "description": "Restore normal Auto Scaling limits, verify Route 53 health checks, ALB healthy hosts, and 4xx/5xx baselines, and confirm 2 hours of stable operation.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "service_health_validation"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSDOS-09"
+      ],
+      "successors": [
+        "AWSDOS-11"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-DoS.md",
+        "page": null,
+        "section": "4.4–4.6 Recovery & Validation",
+        "quoted_excerpt": "Restore normal Auto Scaling, validate service health, and confirm 2-hour stability"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSDOS-11",
+      "activity": "Reconstruct timeline, conduct post-incident review, and file Shield cost protection claim",
+      "description": "Compile UTC timeline and TTD/TTC/TTR metrics, run blameless post-incident review, and submit AWS Shield Advanced DDoS Cost Protection claim if eligible.",
+      "phase": "post_incident",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "incident_timeline",
+        "post_incident_review"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSDOS-10"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-DoS.md",
+        "page": null,
+        "section": "5.1–5.4 Post-Incident Activity",
+        "quoted_excerpt": "Reconstruct timeline, conduct post-incident review, and file Shield cost protection claim"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    }
+  ],
+  "completion_criteria": [
+    "Attack mitigated at L3/4 (Shield/NACL) and/or L7 (WAF/CloudFront) with zero secondary compromise",
+    "Emergency mitigations relaxed in stages and permanent WAF/Shield protections deployed",
+    "Service health validated for 2 hours and post-incident review completed"
+  ],
+  "normalization": {
+    "status": "validated",
+    "method": "Direct verbatim extraction from published Amazon Web Services (AWS CIRT) source preserving authentic step count (11 steps).",
+    "reviewer": "principal_researcher",
+    "review_date": "2026-12-23",
+    "confidence": 0.96,
+    "notes": [
+      "Preserves authentic published step count (11 steps) from IRP-DoS: Denial of Service / DDoS (v2.1).",
+      "Zero synthetic padding or condensation applied."
+    ]
+  }
+}

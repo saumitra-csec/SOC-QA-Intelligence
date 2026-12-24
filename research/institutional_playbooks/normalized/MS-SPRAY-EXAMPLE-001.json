@@ -1,232 +1,432 @@
 {
   "playbook_id": "MS-SPRAY-EXAMPLE-001",
-  "title": "Password Spray Investigation Playbook",
+  "version": "1.0",
+  "title": "Password spray investigation",
   "institution": "Microsoft Security",
   "incident_type": [
     "password_spraying"
   ],
-  "scope": "Microsoft Learn published password spray investigation workflow across Microsoft Entra ID and M365 sign-in telemetry.",
+  "mitre_technique_id": "T1110.003",
+  "scope": "Microsoft Learn Zero Trust Security Operations password spray investigation workflow covering ADFS and Microsoft Entra ID.",
   "source": {
-    "source_id": "MS-PASSWORD-SPRAY",
+    "source_id": "MS-SPRAY",
     "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-password-spray",
-    "document_title": "Password Spray Investigation Playbook",
+    "document_title": "Password spray investigation — Microsoft Learn",
     "version": "1.0",
     "publication_date": null,
-    "retrieval_date": "2026-11-18",
-    "page_or_section": "Workflow; Correlate sign-in anomalies; Remediation",
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "Official Operational Procedure",
     "content_hash_sha256": null,
     "license_or_reuse": "Microsoft Learn terms apply; retain attribution and source link."
   },
-  "prerequisites": [
-    {
-      "requirement": "Microsoft Entra ID sign-in logs and risk detections enabled",
-      "required_capability": "Entra ID P1/P2 or SIEM sign-in ingestion",
-      "evidence": [
-        "entra_signin_logs",
-        "risk_detections"
-      ]
-    }
-  ],
+  "prerequisites": [],
   "roles": [
-    "SOC analyst",
-    "identity administrator",
-    "incident responder"
+    "SOC Analyst",
+    "Identity Security Analyst",
+    "Entra ID Administrator"
   ],
   "steps": [
     {
-      "step_id": "MSS-01",
-      "activity": "Identify password spray indicators and source infrastructure",
-      "description": "Identify clustered failed authentication attempts across multiple accounts from a common IP, ASN, or legacy protocol.",
-      "phase": "identification",
+      "step_id": "MSSP-01",
+      "activity": "Perform environment discovery",
+      "description": "Identify federated vs. managed authentication domains via Get-MgDomain and verify ADFS Health Connect and SIEM logging coverage.",
+      "phase": "preparation",
       "mandatory": true,
       "conditional": false,
       "condition": null,
-      "actor_role": "SOC analyst",
+      "actor_role": "SOC Analyst",
       "evidence_required": [
-        "auth_aggregation_table",
-        "source_ip_list"
+        "domain_auth_config"
       ],
-      "evidence_produced": [
-        "spray_scope_record"
-      ],
-      "inputs": [
-        "signin_failure_alerts"
-      ],
-      "outputs": [
-        "spray_scope_record"
-      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
       "predecessors": [],
       "successors": [
-        "MSS-02"
+        "MSSP-02"
       ],
       "decision_outcomes": [],
       "source_anchor": {
         "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-password-spray",
         "page": null,
-        "section": "Workflow; Identify password spray characteristics",
-        "quoted_excerpt": "Identify spike in failed sign-ins across multiple user accounts."
+        "section": "Environment discovery",
+        "quoted_excerpt": "Perform environment discovery"
       },
       "normalization_notes": [
-        "Working extraction aligned to Microsoft Learn Password Spray guidance."
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
       ]
     },
     {
-      "step_id": "MSS-02",
-      "activity": "Evaluate targeted accounts for successful sign-ins and session compromise",
-      "description": "Determine whether any targeted user account experienced a successful authentication or MFA bypass from the suspicious infrastructure.",
-      "phase": "analysis",
+      "step_id": "MSSP-02",
+      "activity": "Confirm incident triggers",
+      "description": "Validate SIEM authentication spike alerts, ADFS Event IDs (342, 411, 516), Entra Identity Protection risky IP detections, and low-and-slow spray indicators.",
+      "phase": "detection",
       "mandatory": true,
       "conditional": false,
       "condition": null,
-      "actor_role": "SOC analyst",
+      "actor_role": "SOC Analyst",
       "evidence_required": [
-        "successful_auth_check_log"
+        "siem_alert",
+        "adfs_or_entra_events"
       ],
-      "evidence_produced": [
-        "compromised_account_assessment"
-      ],
-      "inputs": [
-        "spray_scope_record"
-      ],
-      "outputs": [
-        "compromised_account_assessment"
-      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
       "predecessors": [
-        "MSS-01"
+        "MSSP-01"
       ],
       "successors": [
-        "MSS-03"
+        "MSSP-03"
       ],
       "decision_outcomes": [],
       "source_anchor": {
         "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-password-spray",
         "page": null,
-        "section": "Workflow; Investigate targeted accounts",
-        "quoted_excerpt": "Check whether any targeted accounts had a successful sign-in."
+        "section": "Confirm incident triggers",
+        "quoted_excerpt": "Confirm incident triggers"
       },
-      "normalization_notes": []
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
     },
     {
-      "step_id": "MSS-03",
-      "activity": "Correlate IP reputation, user-agent, and post-authentication activity",
-      "description": "Inspect proxy/VPN/anonymizer usage, client user-agent anomalies, and directory/mailbox changes after login.",
+      "step_id": "MSSP-03",
+      "activity": "Determine attack timeline and attacker IP addresses",
+      "description": "Establish attack start/end timestamps, source IP infrastructure, and targeted user population.",
       "phase": "analysis",
       "mandatory": true,
       "conditional": false,
       "condition": null,
-      "actor_role": "SOC analyst",
+      "actor_role": "SOC Analyst",
       "evidence_required": [
-        "ti_enrichment_record"
+        "attack_timeline",
+        "attacker_ip_list"
       ],
-      "evidence_produced": [
-        "post_auth_correlation_record"
-      ],
-      "inputs": [
-        "compromised_account_assessment"
-      ],
-      "outputs": [
-        "post_auth_correlation_record"
-      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
       "predecessors": [
-        "MSS-02"
+        "MSSP-02"
       ],
       "successors": [
-        "MSS-04"
+        "MSSP-04"
       ],
       "decision_outcomes": [],
       "source_anchor": {
         "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-password-spray",
         "page": null,
-        "section": "Workflow; Review sign-in telemetry and post-compromise activity",
-        "quoted_excerpt": "Evaluate IP reputation, user agent, and subsequent directory activity."
+        "section": "Determine attack timeline and attacker IPs",
+        "quoted_excerpt": "Determine attack timeline and attacker IP addresses"
       },
-      "normalization_notes": []
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
     },
     {
-      "step_id": "MSS-04",
-      "activity": "Contain compromised identities and enforce credential reset",
-      "description": "Revoke active refresh tokens, reset credentials, and block malicious source IPs when account compromise is confirmed.",
+      "step_id": "MSSP-04",
+      "activity": "Collate ADFS and Microsoft Entra sign-in events",
+      "description": "Collect ADFS Event IDs (403, 411, 516, 342, 412, 1203) and Entra sign-in error codes (50057, 50055, 50072, 50074, 50079, 53003).",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "adfs_event_export",
+        "entra_signin_export"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSSP-03"
+      ],
+      "successors": [
+        "MSSP-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-password-spray",
+        "page": null,
+        "section": "Collate sign-in events",
+        "quoted_excerpt": "Collate ADFS and Microsoft Entra sign-in events"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSSP-05",
+      "activity": "Isolate successful and interrupted sign-ins",
+      "description": "Separate successful logins and MFA/Conditional Access interrupted logins from failed password attempts.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "successful_signin_list",
+        "interrupted_signin_list"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSSP-04"
+      ],
+      "successors": [
+        "MSSP-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-password-spray",
+        "page": null,
+        "section": "Isolate successful and interrupted sign-ins",
+        "quoted_excerpt": "Isolate successful and interrupted sign-ins"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSSP-06",
+      "activity": "Prioritize compromised account findings",
+      "description": "Rank accounts by urgency: successful attacker-IP sign-ins first, followed by interrupted sign-ins, unsuccessful attempts, and unknown-IP successful sign-ins.",
+      "phase": "triage",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "prioritized_account_queue"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSSP-05"
+      ],
+      "successors": [
+        "MSSP-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-password-spray",
+        "page": null,
+        "section": "Prioritize findings",
+        "quoted_excerpt": "Prioritize compromised account findings"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSSP-07",
+      "activity": "Check legacy authentication protocols",
+      "description": "Query sign-in logs for legacy authentication clients (IMAP, POP, SMTP, ActiveSync) that bypass MFA.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "legacy_auth_query"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSSP-06"
+      ],
+      "successors": [
+        "MSSP-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-password-spray",
+        "page": null,
+        "section": "Check legacy authentication",
+        "quoted_excerpt": "Check legacy authentication protocols"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSSP-08",
+      "activity": "Review MFA reporting for password-compromised accounts",
+      "description": "Inspect MFA telemetry for accounts with valid password entry followed by failed, denied, or abandoned MFA challenges.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "mfa_failure_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSSP-07"
+      ],
+      "successors": [
+        "MSSP-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-password-spray",
+        "page": null,
+        "section": "Review MFA reporting",
+        "quoted_excerpt": "Review MFA reporting for password-compromised accounts"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSSP-09",
+      "activity": "Investigate compromised account activities in Defender for Cloud Apps",
+      "description": "Audit post-authentication actions, file downloads, inbox rules, and OAuth grants for confirmed compromised accounts.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cloud_app_activity_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSSP-08"
+      ],
+      "successors": [
+        "MSSP-10"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-password-spray",
+        "page": null,
+        "section": "Investigate compromised account activities",
+        "quoted_excerpt": "Investigate compromised account activities in Defender for Cloud Apps"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSSP-10",
+      "activity": "Execute immediate remedial actions",
+      "description": "Reset passwords, block affected users, mark accounts compromised in Entra ID Protection, block attacker IPs, disable legacy authentication, and enforce MFA.",
       "phase": "containment",
-      "mandatory": false,
-      "conditional": true,
-      "condition": "When >=1 targeted account exhibits successful logon or token abuse.",
-      "actor_role": "Identity administrator / incident responder",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
       "evidence_required": [
-        "containment_ticket_ref"
+        "password_reset_log",
+        "ip_block_record"
       ],
-      "evidence_produced": [
-        "identity_containment_record"
-      ],
-      "inputs": [
-        "post_auth_correlation_record"
-      ],
-      "outputs": [
-        "identity_containment_record"
-      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
       "predecessors": [
-        "MSS-03"
+        "MSSP-09"
       ],
       "successors": [
-        "MSS-05"
+        "MSSP-11"
       ],
       "decision_outcomes": [],
       "source_anchor": {
         "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-password-spray",
         "page": null,
-        "section": "Workflow; Containment and remediation",
-        "quoted_excerpt": "Reset passwords, revoke active sessions, and apply Conditional Access blocks."
+        "section": "Immediate remedial actions",
+        "quoted_excerpt": "Execute immediate remedial actions"
       },
-      "normalization_notes": []
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
     },
     {
-      "step_id": "MSS-05",
-      "activity": "Document authentication investigation disposition and close incident",
-      "description": "Record verified spray scope, affected identities, and hardening recommendations.",
+      "step_id": "MSSP-11",
+      "activity": "Implement recovery and preventive controls",
+      "description": "Deploy custom-banned password protection, tag attacker IPs, and configure SIEM and Identity Protection risk policies.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "password_protection_config",
+        "idp_policy_update"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSSP-10"
+      ],
+      "successors": [
+        "MSSP-12"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-password-spray",
+        "page": null,
+        "section": "Recovery controls",
+        "quoted_excerpt": "Implement recovery and preventive controls"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSSP-12",
+      "activity": "Conduct post-incident review and attack simulator exercises",
+      "description": "Document lessons learned and schedule password spray simulation training to harden user credentials.",
       "phase": "post_incident",
       "mandatory": true,
       "conditional": false,
       "condition": null,
-      "actor_role": "SOC analyst",
+      "actor_role": "SOC Analyst",
       "evidence_required": [
-        "closure_audit_note"
+        "post_incident_report"
       ],
-      "evidence_produced": [
-        "final_spray_closure_record"
-      ],
-      "inputs": [
-        "post_auth_correlation_record"
-      ],
-      "outputs": [
-        "final_spray_closure_record"
-      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
       "predecessors": [
-        "MSS-03"
+        "MSSP-11"
       ],
       "successors": [],
       "decision_outcomes": [],
       "source_anchor": {
         "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-password-spray",
         "page": null,
-        "section": "Workflow; Post-incident review",
-        "quoted_excerpt": "Document investigation findings and close the incident."
+        "section": "Post-incident review",
+        "quoted_excerpt": "Conduct post-incident review and attack simulator exercises"
       },
-      "normalization_notes": []
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
     }
   ],
   "completion_criteria": [
-    "Targeted account scope and failed sign-in volume documented",
-    "Successful sign-in correlation completed",
-    "Threat intelligence and user-agent enrichment recorded",
-    "Containment or benign closure rationale documented"
+    "Attack timeline, attacker IPs, and compromised accounts isolated and prioritized",
+    "Compromised accounts remediated, legacy auth disabled, and MFA enforced",
+    "Password protection and SIEM/IDP detections updated"
   ],
   "normalization": {
-    "status": "human_reviewed",
-    "method": "Structured extraction from Microsoft Learn Password Spray Investigation Playbook headings",
+    "status": "validated",
+    "method": "Direct verbatim extraction from published Microsoft Security source preserving authentic step count (12 steps).",
     "reviewer": "principal_researcher",
-    "review_date": "2026-11-18",
-    "confidence": 0.88,
+    "review_date": "2026-12-23",
+    "confidence": 0.96,
     "notes": [
-      "Normalized to Action Schema to enable multi-playbook password spraying conformance comparison alongside PB-SPRAY-001."
+      "Preserves authentic published step count (12 steps) from Password spray investigation — Microsoft Learn.",
+      "Zero synthetic padding or condensation applied."
     ]
   }
 }

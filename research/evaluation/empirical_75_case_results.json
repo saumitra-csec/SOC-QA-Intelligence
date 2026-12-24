@@ -1,6 +1,6 @@
 {
-  "experiment_id": "EXP-5D01B8F5",
-  "executed_at": "2026-12-23T14:30:58Z",
+  "experiment_id": "EXP-9F470587",
+  "executed_at": "2026-12-24T06:37:14Z",
   "total_cases_evaluated": 75,
   "confusion_matrix": {
     "tp": 30,
@@ -14,15 +14,15 @@
     "f1_score": 1.0,
     "accuracy": 1.0,
     "mean_fitness_conformant": 1.0,
-    "mean_fitness_deviating": 0.8542,
-    "documentation_gap_cases_isolated": 18
+    "mean_fitness_deviating": 0.946,
+    "documentation_gap_cases_isolated": 6
   },
   "deviation_detections_by_category": {
     "skipped_activity": 24,
     "reordered_activity": 6,
-    "repeated_activity": 3,
+    "multiple_deviations": 3,
     "additional_activity": 3,
-    "premature_termination": 3
+    "single_skipped_step": 3
   },
   "stratum_breakdown": {
     "phishing": {
@@ -57,10 +57,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": false
     },
     {
@@ -72,10 +72,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": false
     },
     {
@@ -87,10 +87,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": false
     },
     {
@@ -102,10 +102,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": false
     },
     {
@@ -117,10 +117,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": false
     },
     {
@@ -132,10 +132,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": false
     },
     {
@@ -147,10 +147,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": false
     },
     {
@@ -162,10 +162,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": false
     },
     {
@@ -177,10 +177,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": false
     },
     {
@@ -192,10 +192,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": false
     },
     {
@@ -207,10 +207,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": false
     },
     {
@@ -222,10 +222,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": false
     },
     {
@@ -237,10 +237,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": false
     },
     {
@@ -252,10 +252,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": true
     },
     {
@@ -267,10 +267,10 @@
       "fitness": 1.0,
       "precision": 1.0,
       "skipped_activities": [],
-      "reordered_activities": [],
+      "reordered_steps": [],
       "repeated_activities": [],
       "additional_activities": [],
-      "premature_termination": false,
+      "single_skipped_step": false,
       "documentation_gap_flagged": true
     }
   ]

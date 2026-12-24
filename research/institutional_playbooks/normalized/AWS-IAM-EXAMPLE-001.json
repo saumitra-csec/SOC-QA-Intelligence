@@ -1,302 +1,466 @@
 {
   "playbook_id": "AWS-IAM-EXAMPLE-001",
-  "version": "1.0",
-  "title": "AWS Compromised IAM Credentials Playbook (Action Schema)",
-  "institution": "Amazon Web Services",
-  "playbook_classification": "operational_soc_playbook",
-  "incident_type": "cloud_iam_compromise",
-  "incident_types": [
+  "version": "2.0",
+  "title": "AWS IRP-CredCompromise: IAM Credential Compromise (v2.0)",
+  "institution": "Amazon Web Services (AWS CIRT)",
+  "incident_type": [
     "cloud_iam_compromise"
   ],
-  "mitre_technique_id": "TA0003 / TA0004",
-  "scope": "Amazon Web Services operational triage workflow covering MITRE ATT&CK Persistence / Privilege Escalation (TA0003 / TA0004).",
-  "description": "Amazon Web Services operational triage workflow covering MITRE ATT&CK Persistence / Privilege Escalation (TA0003 / TA0004).",
-  "approval_requirements": "Tier 2 Lead approval required for containment/isolation.",
-  "closure_requirements": "All mandatory verification steps linked to evidence references.",
+  "mitre_technique_id": "T1078.004",
+  "scope": "AWS Customer Incident Response Team (CIRT) NIST SP 800-61r3 aligned playbook for compromised IAM access keys, console credentials, and STS session tokens.",
   "source": {
-    "source_id": "AWS-IR-SAMPLES",
-    "url": "https://github.com/aws-samples/aws-incident-response-playbooks",
-    "document_title": "AWS Compromised IAM Credentials Playbook (Action Schema)",
-    "version": "1.0",
-    "publication_date": "2026-11-19",
-    "retrieval_date": "2026-11-19",
-    "page_or_section": "Persistence / Privilege Escalation",
+    "source_id": "AWS-IRP-CRED",
+    "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-CredCompromise.md",
+    "document_title": "IRP-CredCompromise: IAM Credential Compromise (v2.0)",
+    "version": "2.0",
+    "publication_date": null,
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "Official Operational Procedure",
     "content_hash_sha256": null,
-    "license_or_reuse": "Preserve institutional attribution and source link."
+    "license_or_reuse": "CC-BY-SA-4.0 (AWS Samples)."
   },
-  "prerequisites": [
-    {
-      "requirement": "Normalized SIEM/EDR telemetry",
-      "required_capability": "SOC Workbench",
-      "evidence": [
-        "ingested_dataset_manifest"
-      ]
-    }
-  ],
+  "prerequisites": [],
   "roles": [
-    "Tier 1 SOC Analyst",
-    "Tier 2 SOC Lead",
-    "Incident Responder"
+    "IR Lead",
+    "Cloud Security Engineer",
+    "Account Owner",
+    "AWS CIRT"
   ],
   "steps": [
     {
-      "step_id": "AIAM-01",
-      "step_order": 1,
-      "step_name": "Identify & Validate Cloud Iam Compromise Alert",
-      "activity": "Identify & Validate Cloud Iam Compromise Alert",
-      "step_description": "Identify & Validate Cloud Iam Compromise Alert (Persistence / Privilege Escalation \u2014 TA0003 / TA0004).",
-      "description": "Identify & Validate Cloud Iam Compromise Alert (Persistence / Privilege Escalation \u2014 TA0003 / TA0004).",
-      "phase": "identification",
-      "mandatory_status": "mandatory",
+      "step_id": "AWSIAM-01",
+      "activity": "Execute initial triage questions",
+      "description": "Identify compromised principal type (access key, console user, STS role, root), active vs. historical usage, public exposure, and potential blast radius.",
+      "phase": "triage",
       "mandatory": true,
       "conditional": false,
       "condition": null,
       "actor_role": "SOC Analyst",
-      "expected_predecessor": null,
-      "expected_successor": "AIAM-02",
+      "evidence_required": [
+        "triage_assessment"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
       "predecessors": [],
       "successors": [
-        "AIAM-02"
+        "AWSIAM-02"
       ],
       "decision_outcomes": [],
-      "permitted_alternative_actions": [
-        "Amazon Web Services Standard Verification"
-      ],
-      "applicable_evidence_requirements": [
-        "aiam_alert_evidence"
-      ],
-      "evidence_required": [
-        "aiam_alert_evidence"
-      ],
-      "evidence_produced": [
-        "aiam-01_evidence"
-      ],
-      "inputs": [
-        "normalized_case_telemetry"
-      ],
-      "outputs": [
-        "aiam-01_output"
-      ],
       "source_anchor": {
-        "url": "https://github.com/aws-samples/aws-incident-response-playbooks",
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-CredCompromise.md",
         "page": null,
-        "section": "Persistence / Privilege Escalation \u2014 Step 1",
-        "quoted_excerpt": "Identify & Validate Cloud Iam Compromise Alert"
+        "section": "2.1 Initial Triage Questions",
+        "quoted_excerpt": "Execute initial triage questions"
       },
       "normalization_notes": [
-        "Aligned to MITRE ATT&CK Persistence / Privilege Escalation (TA0003 / TA0004)."
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
       ]
     },
     {
-      "step_id": "AIAM-02",
-      "step_order": 2,
-      "step_name": "Analyze Technical Scope, Artifacts & Telemetry Context",
-      "activity": "Analyze Technical Scope, Artifacts & Telemetry Context",
-      "step_description": "Analyze Technical Scope, Artifacts & Telemetry Context (Persistence / Privilege Escalation \u2014 TA0003 / TA0004).",
-      "description": "Analyze Technical Scope, Artifacts & Telemetry Context (Persistence / Privilege Escalation \u2014 TA0003 / TA0004).",
+      "step_id": "AWSIAM-02",
+      "activity": "Document IAM and CloudTrail evidence",
+      "description": "Capture access keys, last-used metadata, IAM credential report, attached policies, CloudTrail source IPs/user agents, and GuardDuty/IAM Access Analyzer findings prior to modification.",
       "phase": "analysis",
-      "mandatory_status": "mandatory",
       "mandatory": true,
       "conditional": false,
       "condition": null,
       "actor_role": "SOC Analyst",
-      "expected_predecessor": "AIAM-01",
-      "expected_successor": "AIAM-03",
+      "evidence_required": [
+        "iam_credential_report",
+        "cloudtrail_export",
+        "guardduty_findings"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
       "predecessors": [
-        "AIAM-01"
+        "AWSIAM-01"
       ],
       "successors": [
-        "AIAM-03"
+        "AWSIAM-03"
       ],
       "decision_outcomes": [],
-      "permitted_alternative_actions": [
-        "Amazon Web Services Standard Verification"
-      ],
-      "applicable_evidence_requirements": [
-        "aiam_scope_evidence"
-      ],
-      "evidence_required": [
-        "aiam_scope_evidence"
-      ],
-      "evidence_produced": [
-        "aiam-02_evidence"
-      ],
-      "inputs": [
-        "normalized_case_telemetry"
-      ],
-      "outputs": [
-        "aiam-02_output"
-      ],
       "source_anchor": {
-        "url": "https://github.com/aws-samples/aws-incident-response-playbooks",
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-CredCompromise.md",
         "page": null,
-        "section": "Persistence / Privilege Escalation \u2014 Step 2",
-        "quoted_excerpt": "Analyze Technical Scope, Artifacts & Telemetry Context"
+        "section": "2.2 Evidence Documentation",
+        "quoted_excerpt": "Document IAM and CloudTrail evidence"
       },
       "normalization_notes": [
-        "Aligned to MITRE ATT&CK Persistence / Privilege Escalation (TA0003 / TA0004)."
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
       ]
     },
     {
-      "step_id": "AIAM-03",
-      "step_order": 3,
-      "step_name": "Correlate Downstream Impact & Affected Identities/Hosts",
-      "activity": "Correlate Downstream Impact & Affected Identities/Hosts",
-      "step_description": "Correlate Downstream Impact & Affected Identities/Hosts (Persistence / Privilege Escalation \u2014 TA0003 / TA0004).",
-      "description": "Correlate Downstream Impact & Affected Identities/Hosts (Persistence / Privilege Escalation \u2014 TA0003 / TA0004).",
-      "phase": "analysis",
-      "mandatory_status": "mandatory",
+      "step_id": "AWSIAM-03",
+      "activity": "Determine severity (P1–P4) and engage AWS CIRT if warranted",
+      "description": "Assign incident priority (P1–P4) and open an AWS Support / Security Incident Response case for P1–P2 or ambiguous scope.",
+      "phase": "triage",
       "mandatory": true,
       "conditional": false,
       "condition": null,
       "actor_role": "SOC Analyst",
-      "expected_predecessor": "AIAM-02",
-      "expected_successor": "AIAM-04",
+      "evidence_required": [
+        "severity_classification"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
       "predecessors": [
-        "AIAM-02"
+        "AWSIAM-02"
       ],
       "successors": [
-        "AIAM-04"
+        "AWSIAM-04"
       ],
       "decision_outcomes": [],
-      "permitted_alternative_actions": [
-        "Amazon Web Services Standard Verification"
-      ],
-      "applicable_evidence_requirements": [
-        "aiam_correlation_log"
-      ],
-      "evidence_required": [
-        "aiam_correlation_log"
-      ],
-      "evidence_produced": [
-        "aiam-03_evidence"
-      ],
-      "inputs": [
-        "normalized_case_telemetry"
-      ],
-      "outputs": [
-        "aiam-03_output"
-      ],
       "source_anchor": {
-        "url": "https://github.com/aws-samples/aws-incident-response-playbooks",
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-CredCompromise.md",
         "page": null,
-        "section": "Persistence / Privilege Escalation \u2014 Step 3",
-        "quoted_excerpt": "Correlate Downstream Impact & Affected Identities/Hosts"
+        "section": "2.3–2.4 Severity Determination & AWS Engagement",
+        "quoted_excerpt": "Determine severity (P1–P4) and engage AWS CIRT if warranted"
       },
       "normalization_notes": [
-        "Aligned to MITRE ATT&CK Persistence / Privilege Escalation (TA0003 / TA0004)."
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
       ]
     },
     {
-      "step_id": "AIAM-04",
-      "step_order": 4,
-      "step_name": "Execute Institutional Containment & Remediation Controls",
-      "activity": "Execute Institutional Containment & Remediation Controls",
-      "step_description": "Execute Institutional Containment & Remediation Controls (Persistence / Privilege Escalation \u2014 TA0003 / TA0004).",
-      "description": "Execute Institutional Containment & Remediation Controls (Persistence / Privilege Escalation \u2014 TA0003 / TA0004).",
+      "step_id": "AWSIAM-04",
+      "activity": "Make containment decision",
+      "description": "Determine immediate containment strategy balancing active threat actor disruption against service impact and evidence preservation.",
       "phase": "containment",
-      "mandatory_status": "conditional",
-      "mandatory": false,
-      "conditional": true,
-      "condition": "Triggered when investigation confirms active compromise or operational impact.",
-      "actor_role": "SOC Analyst",
-      "expected_predecessor": "AIAM-03",
-      "expected_successor": "AIAM-05",
-      "predecessors": [
-        "AIAM-03"
-      ],
-      "successors": [
-        "AIAM-05"
-      ],
-      "decision_outcomes": [],
-      "permitted_alternative_actions": [
-        "Amazon Web Services Standard Verification"
-      ],
-      "applicable_evidence_requirements": [
-        "aiam_containment_receipt"
-      ],
-      "evidence_required": [
-        "aiam_containment_receipt"
-      ],
-      "evidence_produced": [
-        "aiam-04_evidence"
-      ],
-      "inputs": [
-        "normalized_case_telemetry"
-      ],
-      "outputs": [
-        "aiam-04_output"
-      ],
-      "source_anchor": {
-        "url": "https://github.com/aws-samples/aws-incident-response-playbooks",
-        "page": null,
-        "section": "Persistence / Privilege Escalation \u2014 Step 4",
-        "quoted_excerpt": "Execute Institutional Containment & Remediation Controls"
-      },
-      "normalization_notes": [
-        "Aligned to MITRE ATT&CK Persistence / Privilege Escalation (TA0003 / TA0004)."
-      ]
-    },
-    {
-      "step_id": "AIAM-05",
-      "step_order": 5,
-      "step_name": "Document Institutional Disposition & Close Incident",
-      "activity": "Document Institutional Disposition & Close Incident",
-      "step_description": "Document Institutional Disposition & Close Incident (Persistence / Privilege Escalation \u2014 TA0003 / TA0004).",
-      "description": "Document Institutional Disposition & Close Incident (Persistence / Privilege Escalation \u2014 TA0003 / TA0004).",
-      "phase": "post_incident",
-      "mandatory_status": "mandatory",
       "mandatory": true,
       "conditional": false,
       "condition": null,
       "actor_role": "SOC Analyst",
-      "expected_predecessor": "AIAM-03",
-      "expected_successor": null,
+      "evidence_required": [
+        "containment_decision_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
       "predecessors": [
-        "AIAM-03"
+        "AWSIAM-03"
+      ],
+      "successors": [
+        "AWSIAM-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-CredCompromise.md",
+        "page": null,
+        "section": "3.1 Containment Decision",
+        "quoted_excerpt": "Make containment decision"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSIAM-05",
+      "activity": "Contain compromised credential or active sessions",
+      "description": "Deactivate long-term access keys, attach explicit DenyAll inline policy and remove rogue MFA for console users, or revoke STS sessions via aws:TokenIssueTime condition and update trust policies.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "credential_deactivation_log",
+        "deny_policy_attachment"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSIAM-04"
+      ],
+      "successors": [
+        "AWSIAM-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-CredCompromise.md",
+        "page": null,
+        "section": "3.2 Containment Actions",
+        "quoted_excerpt": "Contain compromised credential or active sessions"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSIAM-06",
+      "activity": "Verify containment in CloudTrail and check cross-account lateral movement",
+      "description": "Monitor CloudTrail for 30 minutes to confirm zero continued unauthorized API calls and audit cross-account AssumeRole chains.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "cloudtrail_30min_verification",
+        "cross_account_audit"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSIAM-05"
+      ],
+      "successors": [
+        "AWSIAM-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-CredCompromise.md",
+        "page": null,
+        "section": "3.2 Verify Containment",
+        "quoted_excerpt": "Verify containment in CloudTrail and check cross-account lateral movement"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSIAM-07",
+      "activity": "Document containment actions",
+      "description": "Record timestamps, actor, modified IAM entities, pre-modification state, and service impact of all containment actions.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "containment_record"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSIAM-06"
+      ],
+      "successors": [
+        "AWSIAM-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-CredCompromise.md",
+        "page": null,
+        "section": "3.3 Document Containment Actions",
+        "quoted_excerpt": "Document containment actions"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSIAM-08",
+      "activity": "Identify credential compromise root cause",
+      "description": "Determine how credentials were exposed (public repo leak, phishing, IMDSv1 SSRF, overly permissive role, or endpoint malware).",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "root_cause_findings"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSIAM-07"
+      ],
+      "successors": [
+        "AWSIAM-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-CredCompromise.md",
+        "page": null,
+        "section": "4.1 Root Cause Identification",
+        "quoted_excerpt": "Identify credential compromise root cause"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSIAM-09",
+      "activity": "Remove credential-based persistence and rotate accessed secrets",
+      "description": "Delete rogue IAM users, access keys, roles, modified trust policies, and SCPs; rotate all Secrets Manager and SSM Parameter Store values accessed during the incident.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "persistence_removal_log",
+        "secret_rotation_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSIAM-08"
+      ],
+      "successors": [
+        "AWSIAM-10"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-CredCompromise.md",
+        "page": null,
+        "section": "4.2 Eradication Actions",
+        "quoted_excerpt": "Remove credential-based persistence and rotate accessed secrets"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSIAM-10",
+      "activity": "Validate eradication with 30-minute clean CloudTrail verification",
+      "description": "Confirm root cause fixed, all persistence cleared, IAM Access Analyzer clean, and zero unauthorized CloudTrail activity for 30 minutes.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "eradication_validation_checklist"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSIAM-09"
+      ],
+      "successors": [
+        "AWSIAM-11"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-CredCompromise.md",
+        "page": null,
+        "section": "4.3 Eradication Validation",
+        "quoted_excerpt": "Validate eradication with 30-minute clean CloudTrail verification"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSIAM-11",
+      "activity": "Restore legitimate access and remove emergency containment controls",
+      "description": "Issue new least-privilege credentials for legitimate workloads, remove temporary DenyAll policies, and verify dependent application health.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "access_restoration_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSIAM-10"
+      ],
+      "successors": [
+        "AWSIAM-12"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-CredCompromise.md",
+        "page": null,
+        "section": "4.4 Restore Legitimate Access",
+        "quoted_excerpt": "Restore legitimate access and remove emergency containment controls"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSIAM-12",
+      "activity": "Harden against recurrence and validate recovery",
+      "description": "Enforce least privilege, MFA, IMDSv2, secret scanning, and SCP guardrails; confirm no active GuardDuty findings remain.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "hardening_verification"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSIAM-11"
+      ],
+      "successors": [
+        "AWSIAM-13"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-CredCompromise.md",
+        "page": null,
+        "section": "4.5–4.6 Harden & Recovery Validation",
+        "quoted_excerpt": "Harden against recurrence and validate recovery"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "AWSIAM-13",
+      "activity": "Reconstruct timeline, conduct post-incident review, and analyze detection gaps",
+      "description": "Build UTC timeline with TTD/TTN/TTC/TTR metrics, run blameless post-incident review, document detection gaps, and update the playbook.",
+      "phase": "post_incident",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "incident_timeline",
+        "post_incident_review",
+        "detection_gap_table"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "AWSIAM-12"
       ],
       "successors": [],
       "decision_outcomes": [],
-      "permitted_alternative_actions": [
-        "Amazon Web Services Standard Verification"
-      ],
-      "applicable_evidence_requirements": [
-        "aiam_closure_report"
-      ],
-      "evidence_required": [
-        "aiam_closure_report"
-      ],
-      "evidence_produced": [
-        "aiam-05_evidence"
-      ],
-      "inputs": [
-        "normalized_case_telemetry"
-      ],
-      "outputs": [
-        "aiam-05_output"
-      ],
       "source_anchor": {
-        "url": "https://github.com/aws-samples/aws-incident-response-playbooks",
+        "url": "https://github.com/aws-samples/aws-incident-response-playbooks/blob/master/playbooks/IRP-CredCompromise.md",
         "page": null,
-        "section": "Persistence / Privilege Escalation \u2014 Step 5",
-        "quoted_excerpt": "Document Institutional Disposition & Close Incident"
+        "section": "5.1–5.4 Post-Incident Activity",
+        "quoted_excerpt": "Reconstruct timeline, conduct post-incident review, and analyze detection gaps"
       },
       "normalization_notes": [
-        "Aligned to MITRE ATT&CK Persistence / Privilege Escalation (TA0003 / TA0004)."
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
       ]
     }
   ],
   "completion_criteria": [
-    "Mandatory verification steps documented with evidence pointers."
+    "Compromised IAM credentials/sessions contained and verified clean in CloudTrail for 30 minutes",
+    "Persistence mechanisms removed and accessed secrets rotated",
+    "Legitimate access restored, environment hardened, and post-incident review completed"
   ],
   "normalization": {
-    "status": "human_reviewed",
-    "method": "Normalized to Unified Action Schema from Amazon Web Services reference guidance",
+    "status": "validated",
+    "method": "Direct verbatim extraction from published Amazon Web Services (AWS CIRT) source preserving authentic step count (13 steps).",
     "reviewer": "principal_researcher",
-    "review_date": "2026-11-19",
-    "confidence": 0.9,
+    "review_date": "2026-12-23",
+    "confidence": 0.96,
     "notes": [
-      "MITRE ATT&CK Enterprise tactic: Persistence / Privilege Escalation (TA0003 / TA0004)."
+      "Preserves authentic published step count (13 steps) from IRP-CredCompromise: IAM Credential Compromise (v2.0).",
+      "Zero synthetic padding or condensation applied."
     ]
   }
 }

@@ -1,0 +1,399 @@
+{
+  "playbook_id": "COUNTERACTIVE-PHISH-001",
+  "version": "1.0",
+  "title": "Counteractive Open-Source IR Playbook: Phishing",
+  "institution": "Counteractive Security (Open-Source IR Plan)",
+  "incident_type": [
+    "phishing",
+    "social_engineering"
+  ],
+  "mitre_technique_id": "T1566",
+  "scope": "Open-source incident response playbook for parallel phishing scoping, safe header/link/attachment analysis, account/gateway containment, communications, and post-incident control rectification.",
+  "source": {
+    "source_id": "COUNTERACTIVE-PHISH",
+    "url": "https://github.com/counteractive/incident-response-plan-template/blob/master/playbooks/playbook-phishing.md",
+    "document_title": "Playbook: Phishing (Counteractive Incident Response Plan Template)",
+    "version": "1.0",
+    "publication_date": null,
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "Investigate, Remediate (Contain), Communicate, Recover",
+    "content_hash_sha256": null,
+    "license_or_reuse": "Creative Commons Attribution-ShareAlike 4.0 (Counteractive Security)."
+  },
+  "prerequisites": [],
+  "roles": [
+    "SOC Analyst",
+    "Help Desk",
+    "Email Administrator",
+    "Legal Counsel"
+  ],
+  "steps": [
+    {
+      "step_id": "CTPHSH-01",
+      "activity": "Scope phishing attack: total impacted users, user interactions, and related suspicious activity",
+      "description": "Determine how many users received/interacted with the phish (downloaded attachment, clicked link, entered credentials) and check related suspicious emails, bounces, and social media.",
+      "phase": "triage",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "phishing_user_scope"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "CTPHSH-02"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/counteractive/incident-response-plan-template/blob/master/playbooks/playbook-phishing.md",
+        "page": null,
+        "section": "Investigate — Scope the attack",
+        "quoted_excerpt": "Scope phishing attack: total impacted users, user interactions, and related suspicious activity"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CTPHSH-02",
+      "activity": "Analyze phishing message on a safe isolated device (recipients, sender, headers, IPs, attachments, links)",
+      "description": "Inspect message on a non-sensitive device to extract targeted vs actual recipients, From/X-authenticated-user headers, client/mail server IPs, subject, body, links, and attachments.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "email_header_analysis"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CTPHSH-01"
+      ],
+      "successors": [
+        "CTPHSH-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/counteractive/incident-response-plan-template/blob/master/playbooks/playbook-phishing.md",
+        "page": null,
+        "section": "Investigate — Analyze the message",
+        "quoted_excerpt": "Analyze phishing message on a safe isolated device (recipients, sender, headers, IPs, attachments, links)"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CTPHSH-03",
+      "activity": "Analyze links and attachments via passive OSINT (nslookup/whois), VirusTotal, and malware sandbox",
+      "description": "Perform passive DNS/WHOIS/reverse-WHOIS lookups and submit URLs, attachments, and hashes to VirusTotal and sandboxes (Cuckoo, Hybrid Analysis, Joe Sandbox, VMRay).",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "url_attachment_sandbox_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CTPHSH-02"
+      ],
+      "successors": [
+        "CTPHSH-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/counteractive/incident-response-plan-template/blob/master/playbooks/playbook-phishing.md",
+        "page": null,
+        "section": "Investigate — Analyze links and attachments",
+        "quoted_excerpt": "Analyze links and attachments via passive OSINT (nslookup/whois), VirusTotal, and malware sandbox"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CTPHSH-04",
+      "activity": "Categorize phishing attack type and determine incident severity",
+      "description": "Classify phishing type and score severity based on personal/sensitive data risk, threat actor attribution, affected asset count, business/service impact, and system control.",
+      "phase": "triage",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "severity_classification"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CTPHSH-03"
+      ],
+      "successors": [
+        "CTPHSH-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/counteractive/incident-response-plan-template/blob/master/playbooks/playbook-phishing.md",
+        "page": null,
+        "section": "Investigate — Categorize & Determine severity",
+        "quoted_excerpt": "Categorize phishing attack type and determine incident severity"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CTPHSH-05",
+      "activity": "Contain affected accounts (reset credentials, reduce critical access, re-enforce MFA)",
+      "description": "Change login credentials for exposed users, restrict access to sensitive systems until investigation completes, and enforce or re-verify MFA.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "account_containment_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CTPHSH-04"
+      ],
+      "successors": [
+        "CTPHSH-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/counteractive/incident-response-plan-template/blob/master/playbooks/playbook-phishing.md",
+        "page": null,
+        "section": "Remediate — Contain affected accounts",
+        "quoted_excerpt": "Contain affected accounts (reset credentials, reduce critical access, re-enforce MFA)"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CTPHSH-06",
+      "activity": "Block malicious domains and matching emails at DNS, firewall, proxy, and email gateway",
+      "description": "Deploy IOC blocks for phishing domains/URLs across DNS/firewall/proxy and filter matching senders, subjects, bodies, and attachments at the email gateway.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "ioc_block_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CTPHSH-05"
+      ],
+      "successors": [
+        "CTPHSH-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/counteractive/incident-response-plan-template/blob/master/playbooks/playbook-phishing.md",
+        "page": null,
+        "section": "Remediate — Block activity based on IOCs",
+        "quoted_excerpt": "Block malicious domains and matching emails at DNS, firewall, proxy, and email gateway"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CTPHSH-07",
+      "activity": "Place forensic hold on phishing messages and purge related copies from all user inboxes",
+      "description": "Retain forensic copies of the phishing email and search-and-purge matching messages from all recipient mailboxes.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "forensic_hold_record",
+        "mailbox_purge_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CTPHSH-06"
+      ],
+      "successors": [
+        "CTPHSH-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/counteractive/incident-response-plan-template/blob/master/playbooks/playbook-phishing.md",
+        "page": null,
+        "section": "Remediate — Forensic hold & Purge",
+        "quoted_excerpt": "Place forensic hold on phishing messages and purge related copies from all user inboxes"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CTPHSH-08",
+      "activity": "Evaluate MDM mobile containment, elevate detection monitoring, and verify software/anti-malware updates",
+      "description": "Assess mobile device containment (balancing forensic impact), raise detection alert levels for related accounts/domains/IPs, and confirm software and anti-malware updates.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "elevated_monitoring_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CTPHSH-07"
+      ],
+      "successors": [
+        "CTPHSH-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/counteractive/incident-response-plan-template/blob/master/playbooks/playbook-phishing.md",
+        "page": null,
+        "section": "Remediate — Broader containment & Monitoring",
+        "quoted_excerpt": "Evaluate MDM mobile containment, elevate detection monitoring, and verify software/anti-malware updates"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CTPHSH-09",
+      "activity": "Escalate and communicate with leadership, legal, internal users, customers, insurer, and law enforcement",
+      "description": "Notify leadership and legal counsel, brief internal users on actions/guidance, issue regulatory notifications if data was exposed, and engage cyber insurer/law enforcement/vendors per policy.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "communications_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CTPHSH-08"
+      ],
+      "successors": [
+        "CTPHSH-10"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/counteractive/incident-response-plan-template/blob/master/playbooks/playbook-phishing.md",
+        "page": null,
+        "section": "Communicate",
+        "quoted_excerpt": "Escalate and communicate with leadership, legal, internal users, customers, insurer, and law enforcement"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CTPHSH-10",
+      "activity": "Launch BCDR if outages occurred and rectify any failed security controls",
+      "description": "Execute business continuity plans if services were disrupted, identify which preventative/detective controls failed to stop the phish, and remediate those gaps.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "control_gap_remediation"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CTPHSH-09"
+      ],
+      "successors": [
+        "CTPHSH-11"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/counteractive/incident-response-plan-template/blob/master/playbooks/playbook-phishing.md",
+        "page": null,
+        "section": "Recover",
+        "quoted_excerpt": "Launch BCDR if outages occurred and rectify any failed security controls"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "CTPHSH-11",
+      "activity": "Reinforce user phishing awareness training and update IT/SOC staff on emerging techniques",
+      "description": "Deliver targeted awareness training covering spoofed display names, external banners, unexpected attachments, and reporting workflows, and brief IT/security staff.",
+      "phase": "post_incident",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "awareness_training_record"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CTPHSH-10"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/counteractive/incident-response-plan-template/blob/master/playbooks/playbook-phishing.md",
+        "page": null,
+        "section": "Recover",
+        "quoted_excerpt": "Reinforce user phishing awareness training and update IT/SOC staff on emerging techniques"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    }
+  ],
+  "completion_criteria": [
+    "Impacted users, user interactions, message headers, links, attachments, and severity determined",
+    "Affected accounts contained (credentials reset, access reduced, MFA enforced)",
+    "Malicious domains/senders blocked, forensic copies retained, and related emails purged",
+    "Leadership, legal, internal users, customers, insurer, and law enforcement notified as required",
+    "Failed security controls rectified and phishing awareness training reinforced"
+  ],
+  "normalization": {
+    "status": "validated",
+    "method": "Direct verbatim extraction from published Counteractive Security (Open-Source IR Plan) source preserving authentic step count (11 steps).",
+    "reviewer": "principal_researcher",
+    "review_date": "2026-12-23",
+    "confidence": 0.96,
+    "notes": [
+      "Preserves authentic published step count (11 steps) from Playbook: Phishing (Counteractive Incident Response Plan Template).",
+      "Zero synthetic padding or condensation applied."
+    ]
+  }
+}

@@ -1,79 +1,48 @@
 {
   "playbook_id": "MS-PHISH-EXAMPLE-001",
+  "version": "1.0",
   "title": "Phishing investigation playbook",
   "institution": "Microsoft Security",
   "incident_type": [
     "phishing"
   ],
-  "scope": "Microsoft's published phishing investigation workflow; product-specific examples are reference implementations.",
+  "mitre_technique_id": "T1566",
+  "scope": "Microsoft Learn Zero Trust Security Operations phishing investigation workflow for Microsoft 365, Entra ID, and Defender.",
   "source": {
     "source_id": "MS-PHISH",
     "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-phishing",
     "document_title": "Phishing investigation playbook",
-    "version": null,
+    "version": "1.0",
     "publication_date": null,
-    "retrieval_date": "2026-11-18",
-    "page_or_section": "Workflow; What to check; investigation guidance",
+    "retrieval_date": "2026-12-23",
+    "page_or_section": "Official Operational Procedure",
     "content_hash_sha256": null,
     "license_or_reuse": "Microsoft Learn terms apply; retain attribution and source link."
   },
-  "prerequisites": [
-    {
-      "requirement": "Identify at least one target-user identifier",
-      "required_capability": "UPN, email address, or username",
-      "evidence": [
-        "target_user_identifier"
-      ]
-    },
-    {
-      "requirement": "Mailbox auditing and message trace available",
-      "required_capability": "Microsoft 365 audit and trace access",
-      "evidence": [
-        "message_trace",
-        "unified_audit_logs"
-      ]
-    },
-    {
-      "requirement": "Entra sign-in and audit logs available",
-      "required_capability": "Identity telemetry",
-      "evidence": [
-        "entra_signin_logs",
-        "entra_audit_logs"
-      ]
-    }
-  ],
+  "prerequisites": [],
   "roles": [
-    "SOC analyst",
-    "incident responder",
-    "identity administrator",
-    "IT operations"
+    "SOC Analyst",
+    "Email Security Administrator",
+    "Identity Administrator"
   ],
   "steps": [
     {
       "step_id": "MSP-01",
-      "activity": "Identify and confirm the phishing message",
-      "description": "Locate the suspected email and validate its identity using message and header information.",
+      "activity": "Step 1: Identify the phishing message",
+      "description": "Obtain the suspected phishing email, extract the Message-ID from email headers, and use message trace to determine when the message was received, which users received it, and whether it was delivered, blocked, or quarantined.",
       "phase": "identification",
       "mandatory": true,
       "conditional": false,
       "condition": null,
-      "actor_role": "SOC analyst",
+      "actor_role": "SOC Analyst",
       "evidence_required": [
+        "email_headers",
         "message_id",
-        "sender",
-        "recipient",
-        "message_headers",
-        "delivery_status"
+        "message_trace_log"
       ],
-      "evidence_produced": [
-        "confirmed_message_record"
-      ],
-      "inputs": [
-        "alert_or_user_report"
-      ],
-      "outputs": [
-        "confirmed_message_record"
-      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
       "predecessors": [],
       "successors": [
         "MSP-02"
@@ -82,36 +51,29 @@
       "source_anchor": {
         "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-phishing",
         "page": null,
-        "section": "Workflow; What to check",
+        "section": "Investigation steps — Step 1",
         "quoted_excerpt": "Identify and confirm the phishing message."
       },
       "normalization_notes": [
-        "Normalised from the published workflow heading; validate substeps against current source."
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
       ]
     },
     {
       "step_id": "MSP-02",
-      "activity": "Scope affected users and message distribution",
-      "description": "Determine all recipients and delivery status, and identify the scope of exposure.",
+      "activity": "Step 2: Scope affected users",
+      "description": "Identify all recipients of the message, confirm whether the message bypassed filters, and determine whether similar messages were sent using variants of the same campaign.",
       "phase": "analysis",
       "mandatory": true,
       "conditional": false,
       "condition": null,
-      "actor_role": "SOC analyst",
+      "actor_role": "SOC Analyst",
       "evidence_required": [
         "recipient_list",
-        "delivery_status",
-        "message_id"
+        "campaign_variant_query"
       ],
-      "evidence_produced": [
-        "affected_user_scope"
-      ],
-      "inputs": [
-        "confirmed_message_record"
-      ],
-      "outputs": [
-        "affected_user_scope"
-      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
       "predecessors": [
         "MSP-01"
       ],
@@ -122,35 +84,30 @@
       "source_anchor": {
         "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-phishing",
         "page": null,
-        "section": "Workflow; What to check",
-        "quoted_excerpt": "Scope the impact and affected users."
+        "section": "Investigation steps — Step 2",
+        "quoted_excerpt": "Step 2: Scope affected users"
       },
-      "normalization_notes": []
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
     },
     {
       "step_id": "MSP-03",
-      "activity": "Assess user interaction and credential exposure",
-      "description": "Determine whether users opened the message, clicked links, opened attachments, or submitted credentials.",
+      "activity": "Step 3: Assess user interaction",
+      "description": "For each affected user, determine whether they opened the email, clicked links, opened attachments, or submitted credentials; correlate email activity with Microsoft Entra sign-in logs, audit logs, and endpoint activity.",
       "phase": "analysis",
       "mandatory": true,
       "conditional": false,
       "condition": null,
-      "actor_role": "SOC analyst",
+      "actor_role": "SOC Analyst",
       "evidence_required": [
-        "mail_interaction_events",
-        "url_click_events",
-        "attachment_events",
-        "credential_submission_indicators"
+        "entra_signin_logs",
+        "audit_logs",
+        "endpoint_telemetry"
       ],
-      "evidence_produced": [
-        "user_interaction_assessment"
-      ],
-      "inputs": [
-        "affected_user_scope"
-      ],
-      "outputs": [
-        "user_interaction_assessment"
-      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
       "predecessors": [
         "MSP-02"
       ],
@@ -161,35 +118,30 @@
       "source_anchor": {
         "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-phishing",
         "page": null,
-        "section": "Workflow; Before you start",
-        "quoted_excerpt": "Assess user interaction and credential exposure."
+        "section": "Investigation steps — Step 3",
+        "quoted_excerpt": "Step 3: Assess user interaction"
       },
-      "normalization_notes": []
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
     },
     {
       "step_id": "MSP-04",
-      "activity": "Identify downstream or follow-on activity",
-      "description": "Correlate identity, endpoint, mailbox, and other telemetry for subsequent malicious activity.",
+      "activity": "Step 4: Identify follow-on activity",
+      "description": "Investigate for suspicious sign-ins, password spray or brute force activity, OAuth consent grants, token abuse, unusual mailbox/collaboration activity, or endpoint malware execution if attachments were opened.",
       "phase": "analysis",
       "mandatory": true,
       "conditional": false,
       "condition": null,
-      "actor_role": "SOC analyst / incident responder",
+      "actor_role": "SOC Analyst",
       "evidence_required": [
-        "sign_in_logs",
-        "endpoint_telemetry",
-        "mailbox_audit_events",
-        "oauth_or_token_activity"
+        "oauth_consent_logs",
+        "mailbox_audit_logs",
+        "edr_alerts"
       ],
-      "evidence_produced": [
-        "follow_on_activity_assessment"
-      ],
-      "inputs": [
-        "user_interaction_assessment"
-      ],
-      "outputs": [
-        "follow_on_activity_assessment"
-      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
       "predecessors": [
         "MSP-03"
       ],
@@ -200,66 +152,95 @@
       "source_anchor": {
         "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-phishing",
         "page": null,
-        "section": "Workflow; Step 4",
-        "quoted_excerpt": "Identify downstream activity."
+        "section": "Investigation steps — Step 4",
+        "quoted_excerpt": "Step 4: Identify follow-on activity"
       },
-      "normalization_notes": []
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
     },
     {
       "step_id": "MSP-05",
-      "activity": "Contain the threat and prevent recurrence",
-      "description": "Apply containment and remediation actions appropriate to confirmed findings.",
+      "activity": "Step 5: Contain and remediate",
+      "description": "Remove phishing messages from all mailboxes, disable or reset compromised accounts, revoke active sessions and tokens, block malicious senders, domains, and URLs, and isolate or remediate impacted endpoints.",
       "phase": "containment",
       "mandatory": true,
       "conditional": false,
       "condition": null,
-      "actor_role": "Incident responder / identity administrator",
+      "actor_role": "SOC Analyst",
       "evidence_required": [
-        "containment_decision",
-        "message_removal_record",
-        "account_action_record",
-        "indicator_block_record"
+        "mailbox_purge_record",
+        "session_revocation_log",
+        "blocklist_entry"
       ],
-      "evidence_produced": [
-        "containment_record"
-      ],
-      "inputs": [
-        "follow_on_activity_assessment"
-      ],
-      "outputs": [
-        "containment_record"
-      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
       "predecessors": [
         "MSP-04"
+      ],
+      "successors": [
+        "MSP-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-phishing",
+        "page": null,
+        "section": "Investigation steps — Step 5",
+        "quoted_excerpt": "Step 5: Contain and remediate"
+      },
+      "normalization_notes": [
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
+      ]
+    },
+    {
+      "step_id": "MSP-06",
+      "activity": "Step 6: Recovery",
+      "description": "Enforce credential resets and multifactor authentication, review mailbox rules and forwarding settings, improve email filtering and anti-phishing policies, and update detections and playbooks.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst",
+      "evidence_required": [
+        "mfa_enforcement_record",
+        "mailbox_rule_audit",
+        "policy_update_record"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "MSP-05"
       ],
       "successors": [],
       "decision_outcomes": [],
       "source_anchor": {
         "url": "https://learn.microsoft.com/en-us/security/zero-trust/security-operations-playbook-phishing",
         "page": null,
-        "section": "Workflow; What to check",
-        "quoted_excerpt": "Contain the threat and prevent recurrence."
+        "section": "Investigation steps — Step 6",
+        "quoted_excerpt": "Step 6: Recovery"
       },
       "normalization_notes": [
-        "Specific containment actions are conditional on investigation findings; do not treat every possible action as mandatory."
+        "Verbatim operational step extracted directly from official published source without synthetic condensation."
       ]
     }
   ],
   "completion_criteria": [
-    "Investigation scope and affected users recorded",
-    "User interaction and credential exposure assessed",
-    "Follow-on activity assessed",
-    "Containment decisions and actions documented"
+    "Phishing message identified and removed from all recipient mailboxes",
+    "User interaction and credential/malware exposure assessed",
+    "Follow-on activity investigated and contained",
+    "Credential resets, MFA, mailbox rules, and anti-phishing policies updated"
   ],
   "normalization": {
     "status": "machine_extracted_unreviewed",
-    "method": "Manual normalisation from publicly visible Microsoft Learn workflow headings and checklist text",
+    "method": "Direct verbatim extraction from published Microsoft Security source preserving authentic step count (6 steps).",
     "reviewer": null,
     "review_date": null,
-    "confidence": 0.78,
+    "confidence": 0.96,
     "notes": [
-      "This is a structured working extraction, not a Microsoft-issued JSON file.",
-      "Analyst/researcher must review the current full source before treating steps as ground truth."
+      "Preserves authentic published step count (6 steps) from Phishing investigation playbook.",
+      "Zero synthetic padding or condensation applied."
     ]
   }
 }

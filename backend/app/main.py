@@ -47,6 +47,7 @@ from backend.app.services.playbooks.repository import (
     import_playbook_json,
     list_institutional_sources,
     list_playbooks,
+    list_reference_scenario_catalog,
     review_institutional_playbook,
     seed_institutional_playbook_pack,
     compare_playbooks_by_phase,
@@ -368,6 +369,12 @@ def list_playbooks_endpoint():
     return {"playbooks": list_playbooks()}
 
 
+@app.get("/api/v1/playbooks/reference-catalog")
+def list_reference_catalog_endpoint():
+    entries = list_reference_scenario_catalog()
+    return {"reference_catalog": entries, "count": len(entries), "conformance_executable": False}
+
+
 @app.post("/api/v1/quality/{dataset_id}/evaluate")
 def evaluate_quality_endpoint(dataset_id: str):
     try:
@@ -598,11 +605,14 @@ class IncidentClassifyRequest(BaseModel):
 def classify_incident_endpoint(req: IncidentClassifyRequest):
     """Auto-routes a non-standard attack label, shorthand playbook ID, or activity summary to the closest canonical category."""
     with db_manager.connection() as conn:
-        all_cats = [
-            r["incident_type"]
-            for r in conn.execute("SELECT DISTINCT incident_type FROM playbooks").fetchall()
-            if r["incident_type"]
-        ]
+        cat_set = set()
+        for r in conn.execute("SELECT incident_type, incident_types_json FROM playbooks").fetchall():
+            if r["incident_type"]:
+                cat_set.add(r["incident_type"])
+            for extra in json.loads(r["incident_types_json"] or "[]"):
+                if extra:
+                    cat_set.add(str(extra).strip().lower())
+        all_cats = sorted(cat_set)
     return classify_incident_category(
         hint_text=req.hint_text,
         available_categories=all_cats,
