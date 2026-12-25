@@ -128,7 +128,7 @@
 
       <div class="flex items-center gap-2 sm:gap-3">
         <button id="headerPlaybooksBtn" type="button" class="btn-outline px-3 py-1.5 rounded-lg text-xs">
-          Playbooks (<span id="hdrPbCount">19</span>)
+          Playbooks (<span id="hdrPbCount">33</span>)
         </button>
         <button id="headerExportBtn" type="button" class="hidden btn-outline px-3 py-1.5 rounded-lg text-xs">
           Export CSV
@@ -152,14 +152,14 @@
         Analyze SOC Triage Logs
       </h1>
       <p class="mt-2.5 text-sm sm:text-base text-orange-200/75 max-w-xl mx-auto">
-        Drop one or multiple analyst activity log files to detect playbook drift across 347 institutional & scenario playbooks and compute STQS v1.0 scores.
+        Drop one or multiple analyst activity log files to detect playbook drift across <span id="heroPbCount">33</span> executable institutional playbooks (<span id="heroRefCount">295</span> reference catalog scenarios) and compute STQS v1.0 scores.
       </p>
     </div>
 
     <!-- VirusTotal-Style Underlined Mode Switcher -->
     <div class="flex items-center justify-center border-b border-orange-500/20 mb-6">
       <button type="button" data-home-tab="upload" class="home-tab vt-tab active">Triage Logs</button>
-      <button type="button" data-home-tab="playbooks" class="home-tab vt-tab">Playbook Library (347)</button>
+      <button type="button" data-home-tab="playbooks" class="home-tab vt-tab">Playbook Library (<span id="homeTabPbCount">33</span>)</button>
     </div>
 
     <!-- Home Tab A: Multi-File Drop Zone -->
@@ -248,7 +248,7 @@
       <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-2 text-xs text-orange-300/65">
         <span>Runs 100% locally in your browser &bull; SHA-256 provenance preserved &bull; Zero external uploads.</span>
         <button id="loadSampleBtn" type="button" class="text-orange-400 hover:text-orange-300 font-semibold whitespace-nowrap underline underline-offset-4">
-          Load 7-case benchmark sample &rarr;
+          Load <span id="sampleCaseCount">7</span>-case benchmark sample &rarr;
         </button>
       </div>
     </section>
@@ -258,8 +258,9 @@
       <div class="vt-card rounded-2xl p-5 sm:p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold text-orange-400">347 Multi-Source Defense Playbooks</h2>
-            <p class="text-xs text-orange-200/70">Reference standards across 319 attack categories &amp; SOC scenarios.</p>
+            <h2 class="text-base font-bold text-orange-400"><span id="homePbHeadingCount">33</span> Executable Institutional Playbooks</h2>
+            <p id="homePbSubMeta" class="text-xs text-orange-200/70">Verified official standards across loaded incident categories, plus <span id="homeRefSubCount">295</span> non-executable reference catalog scenarios.</p>
+            <div class="inline-flex rounded-lg border border-orange-500/35 overflow-hidden mt-2 text-[11px] font-mono"><button type="button" id="pbViewExecBtn" class="px-2.5 py-1 font-bold bg-orange-500 text-black">Executable (<span id="pbViewExecCnt">33</span>)</button><button type="button" id="pbViewRefBtn" class="px-2.5 py-1 font-bold bg-black text-orange-300 hover:text-orange-200">Reference Catalog (<span id="pbViewRefCnt">295</span>)</button></div>
           </div>
           <input id="homePbSearch" type="text" placeholder="Filter by playbook, institution, or MITRE..." class="vt-input rounded-lg px-3 py-2 text-xs w-full sm:w-64" />
         </div>
@@ -379,7 +380,7 @@
         Files &amp; Data Quality (<span id="tabFileCount">0</span>)
       </button>
       <button type="button" data-res-tab="playbooks" class="res-tab vt-tab">
-        Defense Playbooks (347)
+        Defense Playbooks (<span id="resTabPbCount">33</span>)
       </button>
     </div>
 
@@ -646,7 +647,6 @@
     const INITIAL_CASES = [{"case_id": "CASE-PHISH-101", "incident_category": "phishing", "title": "Credential Harvesting Email Targeting Finance VP", "analyst": "R. Sharma (Tier 2)", "status": "Closed \u2014 True Positive", "pinned_playbook": "PB-PHISH-001", "alerts": [{"ts": "2026-11-18 08:12 UTC", "source": "Email Gateway", "summary": "SPF/DKIM fail from security-alert@login-micros0ft.example to vp-finance@corp.example"}], "actions": [{"ts": "2026-11-18 08:16 UTC", "step_id": "PHISH-S1", "activity": "Ingest & Parse Email Headers", "evidence": "EVD-HDR-101", "note": "Confirmed SPF softfail, DKIM missing, and spoofed Reply-To domain."}, {"ts": "2026-11-18 08:21 UTC", "step_id": "PHISH-S2", "activity": "Inspect Embedded URLs & Attachments", "evidence": "EVD-URL-101", "note": "Detonated OAuth lure URL in sandbox; flagged as credential harvester."}, {"ts": "2026-11-18 08:27 UTC", "step_id": "PHISH-S3", "activity": "Query SIEM for Recipient Click & Post-Delivery Activity", "evidence": "EVD-SIEM-101", "note": "Proxy logs confirmed zero clicks across all 4 targeted mailboxes."}, {"ts": "2026-11-18 08:33 UTC", "step_id": "PHISH-S5", "activity": "Record Final Disposition & Close Case", "evidence": "EVD-CLS-101", "note": "Purged phishing messages from tenant and blocked sender domain."}]}, {"case_id": "CASE-PHISH-102", "incident_category": "phishing", "title": "Invoice Wire-Transfer Phishing Campaign", "analyst": "A. Verma (Tier 1)", "status": "Escalated", "pinned_playbook": "PB-PHISH-001", "alerts": [{"ts": "2026-11-18 09:05 UTC", "source": "Email Gateway", "summary": "Suspicious invoice link sent to accounts-payable@corp.example"}], "actions": [{"ts": "2026-11-18 09:09 UTC", "step_id": "PHISH-S1", "activity": "Ingest & Parse Email Headers", "evidence": "EVD-HDR-102", "note": "Verified mismatched Return-Path header and newly registered domain."}, {"ts": "2026-11-18 09:15 UTC", "step_id": "PHISH-S2", "activity": "Inspect Embedded URLs & Attachments", "evidence": "EVD-URL-102", "note": "Confirmed malicious PDF redirector via static hash lookup."}, {"ts": "2026-11-18 09:22 UTC", "step_id": "PHISH-S4", "activity": "Isolate Compromised Account & Escalate to Tier 2", "evidence": "EVD-ESC-102", "note": "Escalated directly without checking SIEM recipient click logs."}]}, {"case_id": "CASE-SPRAY-201", "incident_category": "password_spraying", "title": "Multi-Account Entra ID Password Spray (T1110.003)", "analyst": "N. Patel (Tier 2)", "status": "Contained", "pinned_playbook": "PB-SPRAY-001", "alerts": [{"ts": "2026-11-18 10:00 UTC", "source": "Entra ID SIEM", "summary": "47 failed logons across 19 accounts from 198.51.100.77; 1 success on j.doe"}], "actions": [{"ts": "2026-11-18 10:05 UTC", "step_id": "SPRAY-S1", "activity": "Aggregate Failed Logons by Source IP", "evidence": "EVD-AGG-201", "note": "Verified 19 distinct user accounts targeted from single Tor exit IP."}, {"ts": "2026-11-18 10:11 UTC", "step_id": "SPRAY-S2", "activity": "Check Subsequent Successful Logons", "evidence": "EVD-SUC-201", "note": "Identified successful sign-in for j.doe 3 minutes after spray burst."}, {"ts": "2026-11-18 10:16 UTC", "step_id": "SPRAY-S3", "activity": "Enrich Source IP & User-Agent Context", "evidence": "EVD-TI-201", "note": "Confirmed anonymizer ASN and automated python-requests user agent."}, {"ts": "2026-11-18 10:21 UTC", "step_id": "SPRAY-S4", "activity": "Reset Breached Account & Escalate to IR", "evidence": "EVD-RST-201", "note": "Revoked refresh tokens, forced password reset, and blocked source IP."}, {"ts": "2026-11-18 10:28 UTC", "step_id": "SPRAY-S5", "activity": "Document Triage Outcome & Close Investigation", "evidence": "EVD-CLS-201", "note": "Confirmed zero post-auth mailbox changes; closed with IR summary."}]}, {"case_id": "CASE-PSH-301", "incident_category": "suspicious_powershell", "title": "Encoded PowerShell Execution on Workstation (T1059.001)", "analyst": "K. Nair (Tier 1)", "status": "Closed \u2014 Benign", "pinned_playbook": "PB-PSH-001", "alerts": [{"ts": "2026-11-18 11:10 UTC", "source": "Sysmon / EDR", "summary": "powershell.exe -EncodedCommand spawned by cmd.exe on FIN-LT-09"}], "actions": [{"ts": "2026-11-18 11:14 UTC", "step_id": "PSH-S1", "activity": "Inspect Process Tree & Parent Image", "evidence": "EVD-PROC-301", "note": "Verified parent process lineage in EDR console."}, {"ts": "2026-11-18 11:19 UTC", "step_id": "PSH-S2", "activity": "Retrieve & Decode Script Block Text (Event ID 4104)", "evidence": "", "note": "Checked."}, {"ts": "2026-11-18 11:24 UTC", "step_id": "PSH-S3", "activity": "Correlate Outbound Network & File Creation Indicators", "evidence": "EVD-NET-301", "note": "No external outbound connections or dropped binaries observed."}, {"ts": "2026-11-18 11:29 UTC", "step_id": "PSH-S5", "activity": "Validate Administrative Legitimacy or Close Case", "evidence": "EVD-CHG-301", "note": "Matched to approved IT patch automation ticket CHG-4412."}]}, {"case_id": "CASE-RANSOM-401", "incident_category": "ransomware", "title": "Shadow Copy Deletion & SMB Spread Attempt (T1486 / T1490)", "analyst": "M. Rao (Tier 2)", "status": "Contained", "pinned_playbook": "PB-RANSOM-001", "alerts": [{"ts": "2026-11-18 13:02 UTC", "source": "EDR Behavioral", "summary": "vssadmin.exe delete shadows /all executed on APP-SRV-04"}], "actions": [{"ts": "2026-11-18 13:04 UTC", "step_id": "RANSOM-S1", "activity": "Confirm Encryption Indicators & Shadow Copy Tampering", "evidence": "EVD-VSS-401", "note": "Confirmed vssadmin deletion command and 14 canary file renames."}, {"ts": "2026-11-18 13:06 UTC", "step_id": "RANSOM-S2", "activity": "Execute Emergency Host & Network Segment Isolation", "evidence": "EVD-ISO-401", "note": "Isolated APP-SRV-04 via EDR within 4 minutes; blocked SMB lateral ports."}, {"ts": "2026-11-18 13:18 UTC", "step_id": "RANSOM-S3", "activity": "Trace Initial Access Vector & Lateral Movement Scope", "evidence": "EVD-LAT-401", "note": "Traced entry to compromised VPN contractor account; zero secondary hosts hit."}, {"ts": "2026-11-18 13:30 UTC", "step_id": "RANSOM-S4", "activity": "Escalate to Executive IR & Verify Offline Backups", "evidence": "EVD-BKP-401", "note": "Verified immutable offline snapshot integrity for clean recovery."}, {"ts": "2026-11-18 13:45 UTC", "step_id": "RANSOM-S5", "activity": "Eradicate Persistence, Recover Clean Hosts & Close Incident", "evidence": "EVD-CLS-401", "note": "Re-imaged host from clean snapshot and documented full root cause."}]}, {"case_id": "CASE-PERSIST-501", "incident_category": "persistence_antiforensics", "title": "Rogue Service Install & Security Log Clear (4697 / 1102)", "analyst": "D. Singh (Tier 1)", "status": "Closed \u2014 Premature", "pinned_playbook": "PB-PERSIST-001", "alerts": [{"ts": "2026-11-18 14:10 UTC", "source": "Windows Security Log", "summary": "Event 4697 UpdaterSvc installed, Event 4720 support_temp created, Event 1102 log cleared"}], "actions": [{"ts": "2026-11-18 14:15 UTC", "step_id": "PERSIST-S1", "activity": "Inspect New Windows Service Creation (Event ID 4697)", "evidence": "EVD-4697-501", "note": "Logged UpdaterSvc binary path under C:\\ProgramData\\Updater."}, {"ts": "2026-11-18 14:21 UTC", "step_id": "PERSIST-S2", "activity": "Audit Account Creation & Privileged Group Escalation", "evidence": "EVD-4720-501", "note": "Confirmed support_temp added to local Administrators group."}]}, {"case_id": "CASE-TOKEN-601", "incident_category": "token_theft", "title": "AiTM Session Cookie Replay & OAuth Consent Grant (T1528)", "analyst": "S. Iyer (Tier 2)", "status": "Closed \u2014 True Positive", "pinned_playbook": "PB-TOKEN-001", "alerts": [{"ts": "2026-11-18 15:10 UTC", "source": "Entra ID Protection", "summary": "Anomalous token replay from foreign ASN followed by OAuth Mail.Read consent"}], "actions": [{"ts": "2026-11-18 15:14 UTC", "step_id": "TOKEN-S1", "activity": "Validate Anomalous Token / Session Replay Alert", "evidence": "EVD-TOK-601", "note": "Verified simultaneous session use across two continents."}, {"ts": "2026-11-18 15:20 UTC", "step_id": "TOKEN-S2", "activity": "Audit OAuth Application Consent Grants", "evidence": "EVD-OAU-601", "note": "Identified unauthorized third-party app requesting Mail.Read and offline_access."}, {"ts": "2026-11-18 15:26 UTC", "step_id": "TOKEN-S3", "activity": "Inspect Post-Auth Mailbox Rules & Data Access", "evidence": "EVD-MBX-601", "note": "Removed covert inbox forwarding rule to external drop address."}, {"ts": "2026-11-18 15:31 UTC", "step_id": "TOKEN-S4", "activity": "Revoke Active Refresh Tokens & Disable Malicious App", "evidence": "EVD-REV-601", "note": "Executed Revoke-MgUserSignInSession and removed enterprise app consent."}, {"ts": "2026-11-18 15:39 UTC", "step_id": "TOKEN-S5", "activity": "Verify Clean Re-Authentication & Close Case", "evidence": "EVD-CLS-601", "note": "Confirmed clean MFA re-enrollment and archived audit evidence."}]}];
     const CROSS_STEP_MAP = {"MS-PHISH-EXAMPLE-001": {"PHISH-S1": ["MSP-01"], "PHISH-S2": ["MSP-02", "MSP-03"], "PHISH-S3": ["MSP-04"], "PHISH-S4": ["MSP-05"], "PHISH-S5": ["MSP-05"]}, "MS-SPRAY-EXAMPLE-001": {"SPRAY-S1": ["MSS-01"], "SPRAY-S2": ["MSS-02"], "SPRAY-S3": ["MSS-03"], "SPRAY-S4": ["MSS-04"], "SPRAY-S5": ["MSS-05"]}, "SPLUNK-PSH-EXAMPLE-001": {"PSH-S1": ["SPSK-01"], "PSH-S2": ["SPSK-02"], "PSH-S3": ["SPSK-03"], "PSH-S4": ["SPSK-04"], "PSH-S5": ["SPSK-05"]}, "CISA-FED-IR-META-001": {"PERSIST-S1": ["CISA-META-01"], "PERSIST-S2": ["CISA-META-02"], "PERSIST-S3": ["CISA-META-02"], "PERSIST-S4": ["CISA-META-03"], "PERSIST-S5": ["CISA-META-03"]}, "SCOT-RANSOM-EXAMPLE-001": {"RANSOM-S1": ["SRAN-01"], "RANSOM-S2": ["SRAN-02"], "RANSOM-S3": ["SRAN-03"], "RANSOM-S4": ["SRAN-04"], "RANSOM-S5": ["SRAN-05"]}, "SCOT-MALWARE-EXAMPLE-001": {"MAL-S1": ["SMAL-01"], "MAL-S2": ["SMAL-02"], "MAL-S3": ["SMAL-03"], "MAL-S4": ["SMAL-04"], "MAL-S5": ["SMAL-05"]}, "MS-TOKEN-EXAMPLE-001": {"TOKEN-S1": ["MTOK-01"], "TOKEN-S2": ["MTOK-02"], "TOKEN-S3": ["MTOK-03"], "TOKEN-S4": ["MTOK-04"], "TOKEN-S5": ["MTOK-05"]}, "SCOT-EXFIL-EXAMPLE-001": {"EXFIL-S1": ["SEXF-01"], "EXFIL-S2": ["SEXF-02"], "EXFIL-S3": ["SEXF-03"], "EXFIL-S4": ["SEXF-04"], "EXFIL-S5": ["SEXF-05"]}, "SCOT-DOS-EXAMPLE-001": {"DOS-S1": ["SDOS-01"], "DOS-S2": ["SDOS-02"], "DOS-S3": ["SDOS-03"], "DOS-S4": ["SDOS-04"], "DOS-S5": ["SDOS-05"]}, "AWS-IAM-EXAMPLE-001": {"IAM-S1": ["AIAM-01"], "IAM-S2": ["AIAM-02"], "IAM-S3": ["AIAM-03"], "IAM-S4": ["AIAM-04"], "IAM-S5": ["AIAM-05"]}, "SPLUNK-RECON-EXAMPLE-001": {"RECON-S1": ["SREC-01"], "RECON-S2": ["SREC-02"], "RECON-S3": ["SREC-03"], "RECON-S4": ["SREC-04"], "RECON-S5": ["SREC-05"]}, "AWS-EXPLOIT-EXAMPLE-001": {"EXPL-S1": ["AEXP-01"], "EXPL-S2": ["AEXP-02"], "EXPL-S3": ["AEXP-03"], "EXPL-S4": ["AEXP-04"], "EXPL-S5": ["AEXP-05"]}, "SPLUNK-PRIVESC-EXAMPLE-001": {"PRIV-S1": ["SPRV-01"], "PRIV-S2": ["SPRV-02"], "PRIV-S3": ["SPRV-03"], "PRIV-S4": ["SPRV-04"], "PRIV-S5": ["SPRV-05"]}, "MS-CREDDUMP-EXAMPLE-001": {"CRED-S1": ["MCRD-01"], "CRED-S2": ["MCRD-02"], "CRED-S3": ["MCRD-03"], "CRED-S4": ["MCRD-04"], "CRED-S5": ["MCRD-05"]}, "SPLUNK-LATERAL-EXAMPLE-001": {"LAT-S1": ["SLAT-01"], "LAT-S2": ["SLAT-02"], "LAT-S3": ["SLAT-03"], "LAT-S4": ["SLAT-04"], "LAT-S5": ["SLAT-05"]}, "NCSC-C2-EXAMPLE-001": {"C2-S1": ["NC2S-01"], "C2-S2": ["NC2S-02"], "C2-S3": ["NC2S-03"], "C2-S4": ["NC2S-04"], "C2-S5": ["NC2S-05"]}, "MS-BEC-EXAMPLE-001": {"BEC-S1": ["MBEC-01"], "BEC-S2": ["MBEC-02"], "BEC-S3": ["MBEC-03"], "BEC-S4": ["MBEC-04"], "BEC-S5": ["MBEC-05"]}, "NIST-SUPCHAIN-EXAMPLE-001": {"SUP-S1": ["NSUP-01"], "SUP-S2": ["NSUP-02"], "SUP-S3": ["NSUP-03"], "SUP-S4": ["NSUP-04"], "SUP-S5": ["NSUP-05"]}, "AWS-CRYPTO-EXAMPLE-001": {"CRYP-S1": ["ACRY-01"], "CRYP-S2": ["ACRY-02"], "CRYP-S3": ["ACRY-03"], "CRYP-S4": ["ACRY-04"], "CRYP-S5": ["ACRY-05"]}, "ELASTIC-KERB-EXAMPLE-001": {"KERB-S1": ["EKRB-01"], "KERB-S2": ["EKRB-02"], "KERB-S3": ["EKRB-03"], "KERB-S4": ["EKRB-04"], "KERB-S5": ["EKRB-05"]}, "AWS-K8S-EXAMPLE-001": {"K8S-S1": ["AK8S-01"], "K8S-S2": ["AK8S-02"], "K8S-S3": ["AK8S-03"], "K8S-S4": ["AK8S-04"], "K8S-S5": ["AK8S-05"]}, "CERT-SG-INSIDER-EXAMPLE-001": {"INS-S1": ["CSGI-01"], "INS-S2": ["CSGI-02"], "INS-S3": ["CSGI-03"], "INS-S4": ["CSGI-04"], "INS-S5": ["CSGI-05"]}, "XSOAR-PHISH-EXAMPLE-001": {"PHISH-S1": ["XPH-01"], "PHISH-S2": ["XPH-02"], "PHISH-S3": ["XPH-03"], "PHISH-S4": ["XPH-04"], "PHISH-S5": ["XPH-05"]}, "CERT-SG-PHISH-EXAMPLE-001": {"PHISH-S1": ["CSGP-01"], "PHISH-S2": ["CSGP-02"], "PHISH-S3": ["CSGP-03"], "PHISH-S4": ["CSGP-04"], "PHISH-S5": ["CSGP-05"]}, "CISA-RANSOM-EXAMPLE-001": {"RANSOM-S1": ["CRAN-01"], "RANSOM-S2": ["CRAN-02"], "RANSOM-S3": ["CRAN-03"], "RANSOM-S4": ["CRAN-04"], "RANSOM-S5": ["CRAN-05"]}, "AWS-S3-RANSOM-EXAMPLE-001": {"RANSOM-S1": ["AS3R-01"], "RANSOM-S2": ["AS3R-02"], "RANSOM-S3": ["AS3R-03"], "RANSOM-S4": ["AS3R-04"], "RANSOM-S5": ["AS3R-05"]}, "CERT-SG-MALWARE-EXAMPLE-001": {"MAL-S1": ["CSGM-01"], "MAL-S2": ["CSGM-02"], "MAL-S3": ["CSGM-03"], "MAL-S4": ["CSGM-04"], "MAL-S5": ["CSGM-05"]}, "ELASTIC-PSH-EXAMPLE-001": {"PSH-S1": ["EPSH-01"], "PSH-S2": ["EPSH-02"], "PSH-S3": ["EPSH-03"], "PSH-S4": ["EPSH-04"], "PSH-S5": ["EPSH-05"]}, "NIST-EXFIL-EXAMPLE-001": {"EXFIL-S1": ["NEXF-01"], "EXFIL-S2": ["NEXF-02"], "EXFIL-S3": ["NEXF-03"], "EXFIL-S4": ["NEXF-04"], "EXFIL-S5": ["NEXF-05"]}};
 
-    const CASE_ID_RE = /^(?:CASE|SOC|INC|ALRT|TKT)-[A-Z0-9_-]{3,24}$/i;
 
     const appState = {
       matchingMode: "dynamic",
@@ -659,6 +659,9 @@
       evals: [],                // cached evaluateCaseSTQS results
       rawEventsCount: 0,
       rawEvents: [],
+      skippedFilesCount: 0,
+      droppedRowsCount: 0,
+      homePbView: 'executable',
       eventPage: 1,
       eventPageSize: 100,
       dqReport: null,
@@ -681,6 +684,8 @@
       appState.evals = [];
       appState.rawEventsCount = 0;
       appState.rawEvents = [];
+      appState.skippedFilesCount = 0;
+      appState.droppedRowsCount = 0;
       appState.eventPage = 1;
       const evSearch = document.getElementById('eventSearchInput');
       if (evSearch) evSearch.value = '';
@@ -821,30 +826,263 @@
       return out.slice(0, 8);
     }
 
+    // ==================== PER-FILE DYNAMIC SCHEMA & PARAMETER PROFILER ====================
+    const DYNAMIC_ROLE_CUES = {
+      case_id: ['case', 'incident', 'ticket', 'alert', 'trace', 'investigation', 'issue', 'ref', 'id'],
+      timestamp: ['timestamp', 'time', 'date', 'datetime', 'utc', 'created', 'logged', 'occurred', 'when'],
+      activity: ['activity', 'action', 'step', 'task', 'operation', 'event', 'stage', 'procedure', 'triage'],
+      playbook_step_id: ['step_id', 'playbook_step', 'stage_id', 'task_id', 'rule_id'],
+      playbook_id: ['playbook', 'runbook', 'sop', 'procedure_id', 'workflow'],
+      incident_type: ['incident_type', 'incident_category', 'category', 'attack', 'threat', 'alert_type', 'classification', 'tactic'],
+      analyst_id: ['analyst', 'owner', 'assignee', 'responder', 'operator', 'resource', 'handler', 'actor', 'user'],
+      analyst_role: ['role', 'tier', 'team', 'group', 'queue'],
+      evidence_reference: ['evidence', 'artifact', 'artefact', 'proof', 'ref', 'indicator', 'ioc', 'attachment', 'link', 'url'],
+      outcome: ['outcome', 'note', 'notes', 'justification', 'comment', 'summary', 'disposition', 'verdict', 'finding', 'detail', 'description', 'remark'],
+      source_system: ['source', 'system', 'tool', 'siem', 'edr', 'soar', 'platform', 'sensor']
+    };
+
+    const DYNAMIC_TS_PATTERNS = [
+      /^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$/i,
+      /^\d{1,2}\/\d{1,2}\/\d{2,4}(?:\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?)?$/i,
+      /^\d{4}\/\d{2}\/\d{2}[\sT]\d{2}:\d{2}(?::\d{2})?/,
+      /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}/i,
+      /^1[4-9]\d{8}(?:\.\d+)?$/,
+      /^1[4-9]\d{11}$/
+    ];
+
+    const DYNAMIC_ACTION_VERBS = new Set([
+      'triage', 'verify', 'validate', 'contain', 'isolate', 'block', 'reset', 'revoke',
+      'escalate', 'hunt', 'collect', 'preserve', 'analyze', 'analyse', 'investigate',
+      'remediate', 'eradicate', 'close', 'document', 'notify', 'inspect', 'quarantine',
+      'disable', 'check', 'review', 'confirm', 'scope', 'acquire', 'enrich', 'correlate'
+    ]);
+
+    function tokenizeHeaderName(col) {
+      return String(col || '')
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/[^a-zA-Z0-9]+/g, ' ')
+        .toLowerCase()
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+    }
+
+    function scoreHeaderForRole(col, role) {
+      const low = String(col || '').trim().toLowerCase().replace(/[\s\-]+/g, '_');
+      if (low === role) return 1.0;
+      const cues = DYNAMIC_ROLE_CUES[role] || [];
+      if (cues.includes(low)) return 0.90;
+      const toks = new Set(tokenizeHeaderName(col));
+      if (!toks.size) return 0;
+      const cueToks = new Set();
+      cues.forEach((c) => tokenizeHeaderName(c).forEach((t) => cueToks.add(t)));
+      let overlap = 0;
+      toks.forEach((t) => { if (cueToks.has(t)) overlap++; });
+      if (!overlap) return 0;
+      return Number(Math.min(0.86, 0.45 + 0.41 * (overlap / toks.size)).toFixed(3));
+    }
+
+    function isDynamicTimestamp(val) {
+      const s = String(val || '').trim();
+      if (s.length < 6 || s.length > 40) return false;
+      return DYNAMIC_TS_PATTERNS.some((re) => re.test(s));
+    }
+
+    function profileFileSchema(rows, fileName) {
+      const n = rows.length;
+      const maxSample = 400;
+      const sample = n <= maxSample ? rows : Array.from({ length: maxSample }, (_, i) => rows[Math.floor((i * n) / maxSample)]);
+      const allCols = [];
+      const seen = new Set();
+      sample.forEach((r) => {
+        Object.keys(r || {}).forEach((k) => {
+          if (!String(k).startsWith('_') && !seen.has(k)) { seen.add(k); allCols.push(k); }
+        });
+      });
+
+      // Live vocabulary derived directly from currently loaded PLAYBOOKS
+      const pbIdsUp = new Set(PLAYBOOKS.map((p) => String(p.playbook_id || '').toUpperCase()));
+      const stepIdsUp = new Set();
+      const incTypesLow = new Set();
+      const pbActionToks = new Set();
+      PLAYBOOKS.forEach((p) => {
+        (p.incident_types || [p.incident_type]).forEach((t) => { if (t) incTypesLow.add(String(t).toLowerCase()); });
+        (p.steps || []).forEach((s) => {
+          if (s.step_id) stepIdsUp.add(String(s.step_id).toUpperCase());
+          tokenizeHeaderName(s.activity || s.step_name || '').forEach((t) => pbActionToks.add(t));
+        });
+      });
+
+      const candidates = [];
+      const colStats = {};
+      const refIdRe = /^[A-Z]{2,10}[-_][A-Z0-9_-]{2,24}$/i;
+      const emailRe = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+      allCols.forEach((col) => {
+        const vals = sample.map((r) => (r && r[col] != null ? String(r[col]).trim() : '')).filter(Boolean);
+        const cnt = vals.length;
+        const uniq = new Set(vals);
+        const card = cnt ? uniq.size / cnt : 0;
+        const avgLen = cnt ? vals.reduce((a, b) => a + b.length, 0) / cnt : 0;
+        const avgWords = cnt ? vals.reduce((a, b) => a + b.split(/\s+/).length, 0) / cnt : 0;
+        const tsRate = cnt ? vals.filter(isDynamicTimestamp).length / cnt : 0;
+        const refRate = cnt ? vals.filter((v) => refIdRe.test(v)).length / cnt : 0;
+        const emailRate = cnt ? vals.filter((v) => emailRe.test(v)).length / cnt : 0;
+        const artRate = cnt ? vals.filter((v) => extractForensicArtefacts(v).length > 0).length / cnt : 0;
+        const pbHit = cnt ? vals.filter((v) => pbIdsUp.has(v.toUpperCase())).length / cnt : 0;
+        const stHit = cnt ? vals.filter((v) => stepIdsUp.has(v.toUpperCase())).length / cnt : 0;
+        const incHit = cnt ? vals.filter((v) => incTypesLow.has(v.toLowerCase().replace(/\s+/g, '_'))).length / cnt : 0;
+        const actRate = cnt ? vals.filter((v) => tokenizeHeaderName(v).some((t) => DYNAMIC_ACTION_VERBS.has(t) || pbActionToks.has(t))).length / cnt : 0;
+
+        colStats[col] = {
+          nonEmptyRate: Number((cnt / Math.max(sample.length, 1)).toFixed(3)),
+          uniqueCount: uniq.size,
+          cardinalityRatio: Number(card.toFixed(3)),
+          avgLen: Number(avgLen.toFixed(1)),
+          tsRate: Number(tsRate.toFixed(3)),
+          vals
+        };
+
+        Object.keys(DYNAMIC_ROLE_CUES).forEach((role) => {
+          const hSc = scoreHeaderForRole(col, role);
+          let vSc = 0;
+          const reasons = [];
+          if (hSc >= 0.99) reasons.push('exact_header');
+          else if (hSc >= 0.85) reasons.push('header_synonym');
+          else if (hSc >= 0.45) reasons.push('fuzzy_header');
+
+          if (cnt > 0) {
+            if (role === 'timestamp' && tsRate >= 0.65) { vSc = 0.78 + 0.20 * tsRate; reasons.push('value_timestamp'); }
+            else if (role === 'playbook_id' && pbHit >= 0.3) { vSc = 0.85 + 0.14 * pbHit; reasons.push('value_playbook_id'); }
+            else if (role === 'playbook_step_id' && stHit >= 0.3) { vSc = 0.85 + 0.14 * stHit; reasons.push('value_step_id'); }
+            else if (role === 'incident_type' && incHit >= 0.3) { vSc = 0.80 + 0.18 * incHit; reasons.push('value_incident_type'); }
+            else if (role === 'case_id' && refRate >= 0.6 && avgLen <= 36) { vSc = 0.74 + 0.18 * refRate; reasons.push('value_case_key'); }
+            else if (role === 'activity' && actRate >= 0.35 && avgWords >= 1.2 && avgWords <= 14 && avgLen <= 110 && tsRate < 0.2) { vSc = 0.68 + 0.22 * actRate; reasons.push('value_action_phrase'); }
+            else if (role === 'evidence_reference' && artRate >= 0.35 && avgWords <= 4.0 && avgLen <= 140 && tsRate < 0.2) { vSc = 0.66 + 0.24 * artRate; reasons.push('value_forensic_artefact'); }
+            else if (role === 'outcome' && avgLen >= 28 && avgWords >= 4.5 && tsRate < 0.1) { vSc = 0.70 + Math.min(0.18, (avgLen - 28) / 200); reasons.push('value_freetext_note'); }
+            else if (role === 'analyst_id' && (emailRate >= 0.5 || (hSc >= 0.45 && card <= 0.5 && avgLen <= 32 && tsRate < 0.1))) { vSc = 0.72; reasons.push('value_actor'); }
+          }
+
+          let fused = 0;
+          if (hSc >= 0.99) fused = 1.0;
+          else if (hSc >= 0.85 && vSc > 0) fused = Math.min(0.99, Math.max(hSc, vSc) + 0.06);
+          else if (hSc >= 0.85) fused = hSc;
+          else if (hSc >= 0.45 && vSc >= 0.65) fused = Math.min(0.96, 0.45 * hSc + 0.55 * vSc + 0.10);
+          else fused = Math.max(hSc, vSc);
+
+          if (fused >= 0.58) {
+            candidates.push({ score: Number(fused.toFixed(3)), col, role, reason: reasons.join('+') || 'heuristic' });
+          }
+        });
+      });
+
+      candidates.sort((a, b) => b.score - a.score);
+      const roleToCol = {};
+      const colToRole = {};
+      const colProfiles = [];
+      candidates.forEach((cand) => {
+        if (!roleToCol[cand.role] && !colToRole[cand.col]) {
+          roleToCol[cand.role] = cand.col;
+          colToRole[cand.col] = { role: cand.role, confidence: cand.score, reason: cand.reason };
+        }
+      });
+
+      allCols.forEach((col) => {
+        const hit = colToRole[col];
+        colProfiles.push({
+          sourceColumn: col,
+          targetRole: hit ? hit.role : 'unmapped',
+          confidence: hit ? hit.confidence : 0,
+          reason: hit ? hit.reason : 'unmatched',
+          nonEmptyRate: colStats[col].nonEmptyRate,
+          uniqueCount: colStats[col].uniqueCount
+        });
+      });
+
+      // Infer dominant Case ID prefix pattern dynamically for this individual file
+      let inferredCasePattern = null;
+      if (roleToCol.case_id && colStats[roleToCol.case_id]) {
+        const cVals = colStats[roleToCol.case_id].vals.slice(0, 200);
+        const prefCounts = {};
+        cVals.forEach((v) => {
+          const m = v.match(/^([A-Za-z]{2,10})[-_]/);
+          const key = m ? m[1].toUpperCase() : (/^\d+$/.test(v) ? 'NUMERIC_ID' : 'FREEFORM_KEY');
+          prefCounts[key] = (prefCounts[key] || 0) + 1;
+        });
+        const top = Object.entries(prefCounts).sort((a, b) => b[1] - a[1])[0];
+        if (top) inferredCasePattern = (top[0] === 'NUMERIC_ID' || top[0] === 'FREEFORM_KEY') ? top[0] : `${top[0]}-*`;
+      }
+
+      const nonStandardCols = colProfiles
+        .filter((p) => p.targetRole !== 'unmapped' && p.sourceColumn.toLowerCase() !== p.targetRole)
+        .map((p) => `${p.sourceColumn}→${p.targetRole}`);
+
+      return {
+        fileName,
+        totalColumns: allCols.length,
+        roleToCol,
+        colProfiles,
+        nonStandardCols,
+        inferredCasePattern
+      };
+    }
+
     function autoClassifyCategory(rawCat, pbHint, actText, validCatsSet) {
       const norm = normActionText(rawCat).replace(/\s+/g, '_');
       if (norm && validCatsSet.has(norm)) return norm;
-      const pbUp = String(pbHint || '').toUpperCase();
-      for (const [pref, cat] of Object.entries(SHORTHAND_PB_MAP)) {
-        if (pbUp.startsWith(pref) && validCatsSet.has(cat)) return cat;
+      const pbUp = String(pbHint || '').trim().toUpperCase();
+      if (pbUp) {
+        // Dynamically match against loaded PLAYBOOKS first
+        const exactPb = PLAYBOOKS.find((p) => String(p.playbook_id || '').toUpperCase() === pbUp);
+        if (exactPb) {
+          const t = (exactPb.incident_types && exactPb.incident_types[0]) || exactPb.incident_type;
+          if (t && validCatsSet.has(t)) return t;
+        }
+        for (const [pref, cat] of Object.entries(SHORTHAND_PB_MAP)) {
+          if (pbUp.startsWith(pref) && validCatsSet.has(cat)) return cat;
+        }
       }
       const query = `${rawCat || ''} ${pbHint || ''} ${actText || ''}`.trim();
-      let bestCat = 'phishing', bestSc = 0;
+      let bestCat = null, bestSc = 0;
       validCatsSet.forEach((cat) => {
         const sc = semanticSim(query, cat.replace(/_/g, ' '));
         if (sc > bestSc) { bestSc = sc; bestCat = cat; }
       });
-      return bestSc >= 0.30 ? bestCat : 'phishing';
+      if (bestCat && bestSc >= 0.25) return bestCat;
+      // Fallback: dynamically score loaded PLAYBOOKS by step semantic overlap with observed action text
+      if (actText) {
+        let bestPbCat = null, bestPbSc = 0;
+        PLAYBOOKS.forEach((pb) => {
+          const stepHit = Math.max(0, ...(pb.steps || []).map((s) => semanticSim(actText, s.activity || '')));
+          if (stepHit > bestPbSc) {
+            bestPbSc = stepHit;
+            bestPbCat = (pb.incident_types && pb.incident_types[0]) || pb.incident_type;
+          }
+        });
+        if (bestPbCat && bestPbSc >= 0.30) return bestPbCat;
+      }
+      return 'general_incident_response';
     }
 
-    function getRelevantPlaybooks(attackCat) {
-      const equiv = {
-        persistence_antiforensics: ['persistence_antiforensics', 'confirmed_malicious_cyber_activity', 'major_incident_response'],
-        ransomware: ['ransomware', 'major_incident_response'],
-        data_exfiltration: ['data_exfiltration', 'financial_sector_cyber_incident']
-      }[attackCat] || [attackCat];
-      const matches = PLAYBOOKS.filter((p) => (p.incident_types || [p.incident_type]).some((t) => equiv.includes(t)));
-      return matches.length ? matches : [PLAYBOOKS[0]];
+    function getRelevantPlaybooks(attackCat, caseActions = []) {
+      const normCat = normActionText(attackCat).replace(/\s+/g, '_');
+      const exactMatches = PLAYBOOKS.filter((p) => (p.incident_types || [p.incident_type]).includes(normCat));
+      if (exactMatches.length) return exactMatches;
+
+      // Dynamic fallback: rank loaded playbooks by category similarity + observed case action step overlap
+      const actStrings = (caseActions || []).map((a) => String(a.activity || '')).filter(Boolean);
+      const scored = PLAYBOOKS.map((pb) => {
+        const catSim = Math.max(0, ...(pb.incident_types || [pb.incident_type]).map((t) => semanticSim(normCat.replace(/_/g, ' '), String(t || '').replace(/_/g, ' '))));
+        let stepSim = 0;
+        if (actStrings.length && (pb.steps || []).length) {
+          const perAct = actStrings.slice(0, 12).map((act) => Math.max(0, ...pb.steps.map((s) => semanticSim(act, s.activity || ''))));
+          stepSim = perAct.reduce((a, b) => a + b, 0) / perAct.length;
+        }
+        return { pb, score: 0.55 * catSim + 0.45 * stepSim };
+      }).sort((a, b) => b.score - a.score);
+
+      const top = scored.filter((x) => x.score >= 0.25).slice(0, 3).map((x) => x.pb);
+      return top.length ? top : [scored[0].pb];
     }
 
     function evaluateCaseAgainstPlaybook(c, pb) {
@@ -988,7 +1226,7 @@
 
     function evaluateCaseSTQS(c) {
       const mode = appState.matchingMode || 'dynamic';
-      const relPbs = getRelevantPlaybooks(c.incident_category);
+      const relPbs = getRelevantPlaybooks(c.incident_category, c.actions);
       const perPb = relPbs.map((pb) => evaluateCaseAgainstPlaybook(c, pb));
       const primary = perPb.find((r) => r.playbook_id === c.pinned_playbook) || perPb[0];
 
@@ -1020,25 +1258,127 @@
       return { caseObj: c, perPb, primary, sConf, sInv, sDoc, stqs, band, label, reviewQueue: primary.reviewQueue || [] };
     }
 
-    // Parse CSV / TSV / JSON / JSONL / NDJSON safely
-    function parseLogFileText(fileName, text) {
-      const lower = fileName.toLowerCase();
-      if (lower.endsWith('.json')) {
-        const parsed = JSON.parse(text);
-        if (Array.isArray(parsed)) return parsed;
-        for (const k of ['events', 'records', 'actions', 'logs', 'data', 'items', 'rows', 'cases']) {
-          if (Array.isArray(parsed[k])) return parsed[k];
+    // Dynamic per-file format, delimiter, nested-JSON, and XES parser
+    function sniffDelimiterJS(text) {
+      const lines = text.split(/\r?\n/).filter((l) => l.trim()).slice(0, 30);
+      if (!lines.length) return ',';
+      const cands = [',', '\t', ';', '|'];
+      let bestDelim = ',', bestScore = -1;
+      const splitLine = (ln, d) => {
+        const out = []; let cur = ''; let inQ = false;
+        for (let i = 0; i < ln.length; i++) {
+          const ch = ln[i];
+          if (ch === '"') { inQ = !inQ; continue; }
+          if (ch === d && !inQ) { out.push(cur); cur = ''; continue; }
+          cur += ch;
         }
-        const firstArr = Object.values(parsed).find((v) => Array.isArray(v) && v.length && typeof v[0] === 'object');
-        if (firstArr) return firstArr;
-        return [parsed];
+        out.push(cur);
+        return out;
+      };
+      cands.forEach((d) => {
+        const counts = lines.map((ln) => splitLine(ln, d).length);
+        const hdr = counts[0];
+        if (hdr <= 1) return;
+        const consistent = counts.slice(1).filter((c) => c === hdr).length;
+        const ratio = consistent / Math.max(counts.length - 1, 1);
+        const score = ratio * 10 + Math.min(hdr, 30) * 0.15;
+        if (score > bestScore) { bestScore = score; bestDelim = d; }
+      });
+      return bestDelim;
+    }
+
+    function flattenShallowObj(obj, depth = 2) {
+      const out = {};
+      Object.entries(obj || {}).forEach(([k, v]) => {
+        if (v && typeof v === 'object' && !Array.isArray(v) && depth > 0) {
+          const sub = flattenShallowObj(v, depth - 1);
+          Object.entries(sub).forEach(([sk, sv]) => {
+            out[sk in out || sk in obj ? `${k}.${sk}` : sk] = sv;
+          });
+        } else if (Array.isArray(v)) {
+          out[k] = v.every((x) => typeof x !== 'object') ? v.join(', ') : JSON.stringify(v);
+        } else {
+          out[k] = v;
+        }
+      });
+      return out;
+    }
+
+    function extractJsonRecordsJS(parsed) {
+      if (Array.isArray(parsed)) return { rows: parsed.map((o) => flattenShallowObj(o)), jsonPath: '$[]' };
+      if (parsed && typeof parsed === 'object') {
+        let bestArr = null, bestPath = '$';
+        const queue = [{ node: parsed, path: '$', depth: 0 }];
+        while (queue.length) {
+          const { node, path, depth } = queue.shift();
+          if (depth > 4 || !node || typeof node !== 'object') continue;
+          Object.entries(node).forEach(([k, v]) => {
+            if (Array.isArray(v) && v.length && typeof v[0] === 'object') {
+              if (!bestArr || v.length > bestArr.length) { bestArr = v; bestPath = `${path}.${k}[]`; }
+            } else if (v && typeof v === 'object' && !Array.isArray(v)) {
+              queue.push({ node: v, path: `${path}.${k}`, depth: depth + 1 });
+            }
+          });
+        }
+        if (bestArr) return { rows: bestArr.map((o) => flattenShallowObj(o)), jsonPath: bestPath };
+        return { rows: [flattenShallowObj(parsed)], jsonPath: '$' };
       }
-      if (lower.endsWith('.jsonl') || lower.endsWith('.ndjson')) {
-        return text.split(/\r?\n/).filter((l) => l.trim()).map((l) => JSON.parse(l));
+      return { rows: [], jsonPath: '$' };
+    }
+
+    function parseXesXmlJS(text) {
+      const doc = new DOMParser().parseFromString(text, 'application/xml');
+      const traces = Array.from(doc.getElementsByTagName('trace'));
+      const rows = [];
+      traces.forEach((tr) => {
+        const traceAttrs = {};
+        Array.from(tr.children).forEach((ch) => {
+          const tag = ch.localName;
+          if (['string', 'date', 'int', 'float', 'boolean'].includes(tag)) {
+            const k = ch.getAttribute('key') || '', v = ch.getAttribute('value') || '';
+            if (k === 'concept:name') traceAttrs.case_id = v;
+            else traceAttrs[`trace:${k}`] = v;
+          } else if (tag === 'event') {
+            const ev = { ...traceAttrs };
+            Array.from(ch.children).forEach((ec) => {
+              const k = ec.getAttribute('key') || '', v = ec.getAttribute('value') || '';
+              if (k) ev[k] = v;
+            });
+            if (ev['concept:name'] && !ev.activity) ev.activity = ev['concept:name'];
+            if (ev['time:timestamp'] && !ev.timestamp) ev.timestamp = ev['time:timestamp'];
+            if (ev['org:resource'] && !ev.analyst_id) ev.analyst_id = ev['org:resource'];
+            rows.push(ev);
+          }
+        });
+      });
+      return rows;
+    }
+
+    function parseLogFileText(fileName, text) {
+      const cleanText = String(text || '').replace(/^\uFEFF/, '');
+      const trimmed = cleanText.trimStart();
+      const lower = fileName.toLowerCase();
+
+      if (lower.endsWith('.xes') || trimmed.startsWith('<?xml') || trimmed.startsWith('<log')) {
+        return { rows: parseXesXmlJS(cleanText), format: 'XES', delimiter: null, jsonPath: null };
       }
-      const delim = lower.endsWith('.tsv') ? '\t' : ',';
-      const lines = text.split(/\r?\n/).filter((l) => l.trim());
-      if (lines.length < 2) return [];
+      if (lower.endsWith('.json') || (trimmed.startsWith('{') && !trimmed.slice(0, 400).includes('\n{')) || trimmed.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(cleanText);
+          const res = extractJsonRecordsJS(parsed);
+          return { rows: res.rows, format: 'JSON', delimiter: null, jsonPath: res.jsonPath };
+        } catch (_) {
+          // Fall through to JSONL if multi-line JSON
+        }
+      }
+      if (lower.endsWith('.jsonl') || lower.endsWith('.ndjson') || trimmed.startsWith('{')) {
+        const rows = cleanText.split(/\r?\n/).filter((l) => l.trim()).map((l) => flattenShallowObj(JSON.parse(l)));
+        return { rows, format: 'JSONL', delimiter: null, jsonPath: null };
+      }
+
+      const delim = sniffDelimiterJS(cleanText);
+      const lines = cleanText.split(/\r?\n/).filter((l) => l.trim());
+      if (lines.length < 2) return { rows: [], format: 'DELIMITED', delimiter: delim, jsonPath: null };
       const parseDelimRow = (line) => {
         const out = []; let cur = ''; let inQ = false;
         for (let i = 0; i < line.length; i++) {
@@ -1050,15 +1390,16 @@
         out.push(cur.trim());
         return out;
       };
-      const hdrs = parseDelimRow(lines[0]).map((h) => h.toLowerCase());
+      const hdrs = parseDelimRow(lines[0]).map((h) => h.trim());
       const rows = [];
       for (let i = 1; i < lines.length; i++) {
         const cols = parseDelimRow(lines[i]);
         const obj = {};
-        hdrs.forEach((h, idx) => { obj[h] = cols[idx] || ''; });
+        hdrs.forEach((h, idx) => { if (h) obj[h] = cols[idx] || ''; });
         rows.push(obj);
       }
-      return rows;
+      const delimLabel = delim === '\t' ? 'TAB' : (delim === ';' ? 'SEMICOLON' : (delim === '|' ? 'PIPE' : 'COMMA'));
+      return { rows, format: delim === '\t' ? 'TSV' : 'CSV', delimiter: delimLabel, jsonPath: null };
     }
 
     // Screen Navigation
@@ -1162,49 +1503,73 @@
       const analyzedFiles = [];
       let totalEvents = 0;
       const flatEvents = [];
-      let missingMandatory = 0, invalidTs = 0, invalidCaseIds = 0, missingEv = 0, inconsistentCats = 0;
+      let missingMandatory = 0, invalidTs = 0, invalidCaseIds = 0, unassociatedCount = 0, missingEv = 0, inconsistentCats = 0;
       const seenHashes = new Set();
       let duplicates = 0;
+      const allNonStandardCols = [];
 
       for (const qf of appState.queuedFiles) {
-        let rows = [];
+        let parsed = null;
         try {
-          rows = parseLogFileText(qf.name, qf.text);
+          parsed = parseLogFileText(qf.name, qf.text);
         } catch (err) {
+          appState.skippedFilesCount++;
           toast(`Skipped ${qf.name}: ${err.message}`);
           continue;
         }
+        const rows = parsed.rows || [];
+        if (!rows.length) {
+          appState.skippedFilesCount++;
+          toast(`Skipped ${qf.name}: no parseable records found.`);
+          continue;
+        }
+
+        // Profile THIS individual file dynamically before reading any row
+        const fileProfile = profileFileSchema(rows, qf.name);
+        const rc = fileProfile.roleToCol;
+        fileProfile.nonStandardCols.forEach((m) => allNonStandardCols.push(`${qf.name}: ${m}`));
+
         const fileCaseIds = new Set();
+        const getField = (r, role) => {
+          const col = rc[role];
+          if (!col || r[col] == null) return '';
+          return String(r[col]).trim();
+        };
+
         rows.forEach((r, idx) => {
           totalEvents++;
-          const rawCid = r.case_id || r.caseId || r.CASE_ID || r.ticket_id || r.ticketid || r.incident_id || r.alert_id || '';
-          const cid = rawCid || `CASE-UP-${String(totalEvents).padStart(4, '0')}`;
-          if (!rawCid || !CASE_ID_RE.test(cid)) invalidCaseIds++;
-          const rawTs = r.timestamp || r.normalized_utc_timestamp || r.eventtime || r.datetime || r.created_at || r.date || '';
-          if (!rawTs) invalidTs++;
-          const act = r.activity || r.action || r.step_name || r.triage_step || r.analyst_action || r.step || r.event_type || '';
+          const rawCid = getField(r, 'case_id');
+          const cid = rawCid || `UNASSOCIATED-${qf.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase()}-${String(idx + 1).padStart(4, '0')}`;
+          if (!rawCid) {
+            unassociatedCount++;
+            invalidCaseIds++;
+          }
+          const rawTs = getField(r, 'timestamp');
+          if (!rawTs || !isDynamicTimestamp(rawTs)) invalidTs++;
+
+          const act = getField(r, 'activity');
           if (!act) missingMandatory++;
-          const ev = r.evidence_reference || r.evidence || r.artifact || r.artefact || r.evd_ref || r.evidence_id || '';
+
+          const ev = getField(r, 'evidence_reference');
           if (!ev) missingEv++;
-          const rawCatLabel = r.incident_type || r.incident_category || r.category || r.attack_type || r.alert_type || r.threat_type || '';
-          const pbHint = r.playbook_id || r.playbook || '';
-          const catRaw = (rawCatLabel || (fallbackCat === 'auto' ? '' : fallbackCat)).toLowerCase();
+
+          const rawCatLabel = getField(r, 'incident_type');
+          const pbHint = getField(r, 'playbook_id');
+          const stepIdVal = getField(r, 'playbook_step_id');
+          const noteVal = getField(r, 'outcome');
+          const analystIdVal = getField(r, 'analyst_id');
+          const analystRoleVal = getField(r, 'analyst_role');
+          const srcSysVal = getField(r, 'source_system');
+
+          const catRaw = (rawCatLabel || (fallbackCat === 'auto' ? '' : fallbackCat)).toLowerCase().replace(/\s+/g, '_');
           const resolvedCat = validCats.has(catRaw)
             ? catRaw
             : (appState.matchingMode === 'dynamic'
                 ? autoClassifyCategory(rawCatLabel, pbHint, act, validCats)
-                : (fallbackCat === 'auto' ? 'phishing' : fallbackCat));
-          if (!validCats.has(catRaw)) inconsistentCats++;
+                : (fallbackCat === 'auto' ? autoClassifyCategory(rawCatLabel, pbHint, act, validCats) : fallbackCat));
+          if (rawCatLabel && !validCats.has(catRaw)) inconsistentCats++;
 
-          if (idx === 0) {
-            const cols = Object.keys(r);
-            appState.detectedColumnMap = {
-              headers: cols.length,
-              nonStandard: cols.filter((k) => !['case_id','timestamp','activity','incident_type','analyst_id','playbook_id','playbook_step_id','evidence_reference','outcome'].includes(k))
-            };
-          }
-
-          const sig = `${cid}|${rawTs}|${r.playbook_step_id || r.step_id || ''}|${act}`;
+          const sig = `${cid}|${rawTs}|${stepIdVal}|${act}`;
           if (seenHashes.has(sig)) duplicates++;
           seenHashes.add(sig);
 
@@ -1213,15 +1578,15 @@
           const evObj = {
             row_num: totalEvents,
             case_id: cid,
-            ts: String(rawTs || `2026-11-21 10:${String(idx % 60).padStart(2, '0')} UTC`).replace('T', ' ').replace('Z', ' UTC'),
-            step_id: r.playbook_step_id || r.step_id || 'UNMAPPED',
-            activity: act || 'Analyst Action',
+            ts: rawTs ? String(rawTs).replace('T', ' ').replace('Z', ' UTC') : 'MISSING_TIMESTAMP',
+            step_id: stepIdVal || 'UNMAPPED',
+            activity: act || 'UNMAPPED_ACTIVITY',
             evidence: ev,
-            note: r.justification_note || r.notes || r.note || r.analyst_note || r.analyst_notes || r.outcome || r.comment || r.disposition || r.verdict || '',
+            note: noteVal,
             incident_type: resolvedCat,
-            analyst: r.analyst_id ? `${r.analyst_id}${r.analyst_role ? ' (' + r.analyst_role + ')' : ''}` : (r.analyst || r.owner || r.assignee || 'SOC Analyst'),
+            analyst: analystIdVal ? `${analystIdVal}${analystRoleVal ? ' (' + analystRoleVal + ')' : ''}` : 'SOC Analyst',
             playbook_id: pbHint,
-            source_system: r.source_system || qf.name
+            source_system: srcSysVal || qf.name
           };
           grouped[cid].push(evObj);
           flatEvents.push(evObj);
@@ -1229,23 +1594,37 @@
 
         analyzedFiles.push({
           name: qf.name,
-          ext: qf.ext,
+          ext: parsed.format || qf.ext,
           size: qf.size,
           eventsCount: rows.length,
           casesCount: fileCaseIds.size,
-          hash: qf.hash
+          hash: qf.hash,
+          profile: {
+            format: parsed.format,
+            delimiter: parsed.delimiter,
+            jsonPath: parsed.jsonPath,
+            totalColumns: fileProfile.totalColumns,
+            roleToCol: fileProfile.roleToCol,
+            inferredCasePattern: fileProfile.inferredCasePattern,
+            nonStandardCols: fileProfile.nonStandardCols
+          }
         });
       }
 
+      appState.detectedColumnMap = {
+        headers: analyzedFiles.reduce((a, f) => a + ((f.profile && f.profile.totalColumns) || 0), 0),
+        nonStandard: allNonStandardCols
+      };
+
       progBar.style.width = '70%';
       progPct.textContent = '70%';
-      progTxt.textContent = `Scoring ${Object.keys(grouped).length} cases against 347 defense playbooks...`;
+      progTxt.textContent = `Scoring ${Object.keys(grouped).length} cases against ${PLAYBOOKS.length} institutional playbooks...`;
       await new Promise((r) => setTimeout(r, 140));
 
       const builtCases = Object.keys(grouped).map((cid) => {
         const acts = grouped[cid].sort((a, b) => a.ts.localeCompare(b.ts));
         const first = acts[0];
-        const relPb = getRelevantPlaybooks(first.incident_type)[0];
+        const relPb = getRelevantPlaybooks(first.incident_type, acts)[0];
         return {
           case_id: cid,
           incident_category: first.incident_type,
@@ -1276,11 +1655,11 @@
           { id: 'DQ-01', name: 'Missing Mandatory Fields', count: missingMandatory, pass: missingMandatory === 0 },
           { id: 'DQ-02', name: 'Timestamp Coverage', count: invalidTs, pass: invalidTs === 0 },
           { id: 'DQ-03', name: 'Duplicate Records', count: duplicates, pass: duplicates === 0 },
-          { id: 'DQ-04', name: 'Unassociated Records', count: 0, pass: true },
+          { id: 'DQ-04', name: 'Unassociated Records', count: unassociatedCount, pass: unassociatedCount === 0 },
           { id: 'DQ-05', name: 'Missing Evidence Refs', count: missingEv, pass: missingEv === 0 },
           { id: 'DQ-06', name: 'Incident Classifications', count: inconsistentCats, pass: inconsistentCats === 0 },
-          { id: 'DQ-07', name: 'Case ID Format', count: invalidCaseIds, pass: invalidCaseIds === 0 },
-          { id: 'DQ-08', name: 'Multi-File Provenance', count: analyzedFiles.length, pass: true, infoOnly: true }
+          { id: 'DQ-07', name: 'Case ID Presence', count: invalidCaseIds, pass: invalidCaseIds === 0 },
+          { id: 'DQ-08', name: 'Per-File Dynamic Profiles', count: analyzedFiles.length, pass: true, infoOnly: true }
         ]
       };
 
@@ -1322,16 +1701,20 @@
         hash: sampleHash
       }];
       appState.page = 1;
+      const sMissAct = sampleFlat.filter((e) => !e.activity).length;
+      const sMissTs = sampleFlat.filter((e) => !e.ts || e.ts === 'MISSING_TIMESTAMP').length;
+      const sMissEv = sampleFlat.filter((e) => !e.evidence).length;
+      const sUnassoc = sampleFlat.filter((e) => !e.case_id).length;
       appState.dqReport = {
         checks: [
-          { id: 'DQ-01', name: 'Missing Mandatory Fields', count: 0, pass: true },
-          { id: 'DQ-02', name: 'Timestamp Coverage', count: 0, pass: true },
+          { id: 'DQ-01', name: 'Missing Mandatory Fields', count: sMissAct, pass: sMissAct === 0 },
+          { id: 'DQ-02', name: 'Timestamp Coverage', count: sMissTs, pass: sMissTs === 0 },
           { id: 'DQ-03', name: 'Duplicate Records', count: 0, pass: true },
-          { id: 'DQ-04', name: 'Unassociated Records', count: 0, pass: true },
-          { id: 'DQ-05', name: 'Missing Evidence Refs', count: 1, pass: false },
+          { id: 'DQ-04', name: 'Unassociated Records', count: sUnassoc, pass: sUnassoc === 0 },
+          { id: 'DQ-05', name: 'Missing Evidence Refs', count: sMissEv, pass: sMissEv === 0 },
           { id: 'DQ-06', name: 'Incident Classifications', count: 0, pass: true },
-          { id: 'DQ-07', name: 'Case ID Format', count: 0, pass: true },
-          { id: 'DQ-08', name: 'Multi-File Provenance', count: 1, pass: true, infoOnly: true }
+          { id: 'DQ-07', name: 'Case ID Presence', count: sUnassoc, pass: sUnassoc === 0 },
+          { id: 'DQ-08', name: 'Per-File Dynamic Profiles', count: 1, pass: true, infoOnly: true }
         ]
       };
       renderResultsScreen();
@@ -1385,7 +1768,8 @@
 
       document.getElementById('tabCaseCount').textContent = total;
       document.getElementById('tabEventCount').textContent = appState.rawEventsCount.toLocaleString();
-      document.getElementById('eventRatioBadge').textContent = `${appState.rawEventsCount.toLocaleString()} log events grouped into ${total.toLocaleString()} cases (0 dropped)`;
+      const dropSuffix = `${appState.droppedRowsCount} dropped${appState.skippedFilesCount ? `, ${appState.skippedFilesCount} file(s) skipped` : ''}`;
+      document.getElementById('eventRatioBadge').textContent = `${appState.rawEventsCount.toLocaleString()} log events grouped into ${total.toLocaleString()} cases (${dropSuffix})`;
       document.getElementById('tabFileCount').textContent = appState.analyzedFiles.length;
 
       // Populate dynamic filters
@@ -1596,7 +1980,10 @@
     function renderFilesAndDQ() {
       document.getElementById('analyzedFilesBody').innerHTML = appState.analyzedFiles.map((f) => `
         <tr class="hover:bg-orange-500/10">
-          <td class="py-2.5 pr-3 font-semibold text-orange-200">${f.name}</td>
+          <td class="py-2.5 pr-3">
+            <div class="font-semibold text-orange-200">${f.name}</div>
+            ${f.profile ? `<div class="text-[10px] font-mono text-orange-400/75 mt-0.5">${f.profile.format}${f.profile.delimiter ? ' (' + f.profile.delimiter + ')' : ''}${f.profile.jsonPath ? ' ' + f.profile.jsonPath : ''} &bull; ${f.profile.totalColumns} cols${f.profile.inferredCasePattern ? ' &bull; IDs: ' + f.profile.inferredCasePattern : ''}${f.profile.nonStandardCols && f.profile.nonStandardCols.length ? ' &bull; Mapped: ' + f.profile.nonStandardCols.slice(0, 3).join(', ') : ''}</div>` : ''}
+          </td>
           <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-orange-500 text-black font-mono text-[10px] font-bold">${f.ext}</span></td>
           <td class="py-2.5 px-3 text-right font-mono">${f.eventsCount.toLocaleString()}</td>
           <td class="py-2.5 px-3 text-right font-mono">${f.casesCount.toLocaleString()}</td>
@@ -1628,18 +2015,23 @@
 
     function renderHomePlaybooks() {
       const q = (document.getElementById('homePbSearch').value || '').trim().toLowerCase();
-      const filtered = PLAYBOOKS.filter((p) => !q || (p.playbook_id + ' ' + p.title + ' ' + p.institution + ' ' + p.incident_type + ' ' + (p.mitre || '')).toLowerCase().includes(q));
-      document.getElementById('homePbList').innerHTML = (filtered.length > 60 ? `<div class="sm:col-span-2 text-[11px] font-mono text-orange-400/80">Showing first 60 of ${filtered.length} matching playbooks — type in the search box to narrow down.</div>` : '') + filtered.slice(0, 60).map((p) => `
+      const isRef = appState.homePbView === 'reference';
+      const srcList = isRef ? (typeof REFERENCE_CATALOG !== 'undefined' ? REFERENCE_CATALOG : []) : PLAYBOOKS;
+      const filtered = srcList.filter((p) => !q || (String(p.playbook_id || '') + ' ' + String(p.title || '') + ' ' + String(p.institution || '') + ' ' + String(p.incident_type || '') + ' ' + String(p.mitre || '')).toLowerCase().includes(q));
+      const banner = isRef
+        ? `<div class="sm:col-span-2 text-[11px] font-mono text-orange-300/80 px-3 py-2 rounded-lg bg-orange-500/10 border border-orange-500/25">Reference Catalog Only (${srcList.length} scenarios) — catalog metadata for scoping; NOT executed in conformance scoring. Showing ${Math.min(60, filtered.length)} of ${filtered.length} matches.</div>`
+        : (filtered.length > 60 ? `<div class="sm:col-span-2 text-[11px] font-mono text-orange-400/80">Showing first 60 of ${filtered.length} matching executable playbooks — type in the search box to narrow down.</div>` : '');
+      document.getElementById('homePbList').innerHTML = banner + filtered.slice(0, 60).map((p) => `
         <div class="vt-subcard rounded-xl p-3.5 flex flex-col justify-between gap-2">
           <div>
             <div class="flex items-center justify-between gap-2">
               <span class="font-mono text-xs font-bold text-orange-400">${p.playbook_id}</span>
-              <span class="px-2 py-0.5 rounded bg-orange-500/15 text-orange-300 font-mono text-[10px]">${p.steps.length} steps</span>
+              <span class="px-2 py-0.5 rounded bg-orange-500/15 text-orange-300 font-mono text-[10px]">${isRef ? 'Catalog Only' : `${(p.steps || []).length} steps`}</span>
             </div>
             <div class="text-xs font-bold text-orange-100 mt-1">${p.title}</div>
           </div>
           <div class="text-[11px] text-orange-300/75 flex flex-wrap items-center justify-between gap-1">
-            <span>${p.institution}</span>
+            <span>${p.institution || 'Reference Scenario'}</span>
             <span class="font-mono text-orange-400/80">${formatCategory(p.incident_type)}</span>
           </div>
         </div>
@@ -1770,7 +2162,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       // Populate fallback category dropdown
       const fbSel = document.getElementById('fallbackCategorySelect');
-      const cats = [...new Set(PLAYBOOKS.map((p) => p.incident_type))].sort();
+      const cats = [...new Set(PLAYBOOKS.flatMap((p) => p.incident_types || [p.incident_type]).filter(Boolean))].sort();
       cats.forEach((c) => {
         const opt = document.createElement('option');
         opt.value = c;
@@ -1778,7 +2170,39 @@
         fbSel.appendChild(opt);
       });
 
-      document.getElementById('hdrPbCount').textContent = PLAYBOOKS.length;
+      const refCount = typeof REFERENCE_CATALOG !== 'undefined' ? REFERENCE_CATALOG.length : 0;
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('hdrPbCount', PLAYBOOKS.length);
+      setTxt('heroPbCount', PLAYBOOKS.length);
+      setTxt('heroRefCount', refCount);
+      setTxt('homeTabPbCount', PLAYBOOKS.length);
+      setTxt('homePbHeadingCount', PLAYBOOKS.length);
+      setTxt('homeRefSubCount', refCount);
+      setTxt('pbViewExecCnt', PLAYBOOKS.length);
+      setTxt('pbViewRefCnt', refCount);
+      setTxt('resTabPbCount', PLAYBOOKS.length);
+      setTxt('sampleCaseCount', INITIAL_CASES.length);
+      const subMeta = document.getElementById('homePbSubMeta');
+      if (subMeta) {
+        subMeta.textContent = `Verified official standards across ${cats.length} incident categories (${PLAYBOOKS.length} executable playbooks), plus ${refCount} non-executable reference catalog scenarios.`;
+      }
+
+      const execBtn = document.getElementById('pbViewExecBtn');
+      const refBtn = document.getElementById('pbViewRefBtn');
+      if (execBtn && refBtn) {
+        const activeCls = 'px-2.5 py-1 font-bold bg-orange-500 text-black';
+        const idleCls = 'px-2.5 py-1 font-bold bg-black text-orange-300 hover:text-orange-200';
+        execBtn.addEventListener('click', () => {
+          appState.homePbView = 'executable';
+          execBtn.className = activeCls; refBtn.className = idleCls;
+          renderHomePlaybooks();
+        });
+        refBtn.addEventListener('click', () => {
+          appState.homePbView = 'reference';
+          refBtn.className = activeCls; execBtn.className = idleCls;
+          renderHomePlaybooks();
+        });
+      }
 
       // Header buttons
       document.getElementById('brandHomeBtn').addEventListener('click', () => {
@@ -1998,7 +2422,7 @@
       const mode = (appState.matchingMode || 'dynamic').toUpperCase();
       const topLimit = 15;
 
-      // Build step_id -> readable step name lookup across all 19 authentic official playbooks + 295 reference scenarios
+      // Build step_id -> readable step name lookup across all loaded executable playbooks
       const stepNameMap = {};
       (PLAYBOOKS || []).forEach((pb) => {
         (pb.steps || []).forEach((st) => {

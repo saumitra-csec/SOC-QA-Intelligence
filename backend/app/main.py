@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from backend.app.core.config import settings
 from backend.app.core.database import db_manager, utc_now_iso
+from backend.app.services.ingestion.dynamic_profiler import assess_individual_file
 from backend.app.services.ingestion.parser import (
     clear_previous_analysis_results,
     ingest_dataset_file,
@@ -198,6 +199,16 @@ def get_overview_dashboard():
 def clear_session_results_endpoint():
     """Clears older uploaded files, cases, and conformance results while keeping all playbooks."""
     return clear_previous_analysis_results()
+
+
+@app.post("/api/v1/ingestion/assess-file")
+async def assess_file_dynamically_endpoint(file: UploadFile = File(...)):
+    """Dynamically assesses an individual uploaded file's format, delimiter, schema, and parameters."""
+    try:
+        content = await file.read()
+        return assess_individual_file(file.filename or "uploaded_file", content)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.post("/api/v1/ingestion/upload")

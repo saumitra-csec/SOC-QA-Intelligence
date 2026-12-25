@@ -1124,5 +1124,56 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
         self.assertGreaterEqual(len(r_pdf_full.content), len(r_pdf.content))
 
 
+    def test_30_dynamic_per_file_profiler_and_assess_endpoint(self):
+        # 1. Semicolon-delimited file with completely non-standard column names
+        semicolon_csv = (
+            "ticket_ref;logged_at;responder_action;proof_url;triage_notes;handler\n"
+            "SNOW-2026-01;2026-12-20T10:00:00Z;Isolate affected endpoint;https://edr.local/evt/101;Isolated host 10.20.30.40 after confirming C2 beacon activity;alice@soc.local\n"
+            "SNOW-2026-01;2026-12-20T10:05:00Z;Collect memory image;EVD-MEM-902;Captured volatile memory dump SHA256 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa for forensic triage;alice@soc.local\n"
+        ).encode("utf-8")
+        r1 = self.client.post(
+            "/api/v1/ingestion/assess-file",
+            files={"file": ("custom_export.csv", semicolon_csv, "text/csv")},
+        )
+        self.assertEqual(r1.status_code, 200, r1.text)
+        body1 = r1.json()
+        self.assertEqual(body1["detected_delimiter"], "';'")
+        self.assertEqual(body1["total_records"], 2)
+        self.assertEqual(body1["suggested_mapping"]["ticket_ref"], "case_id")
+        self.assertEqual(body1["suggested_mapping"]["logged_at"], "timestamp")
+        self.assertEqual(body1["suggested_mapping"]["responder_action"], "activity")
+        self.assertEqual(body1["suggested_mapping"]["proof_url"], "evidence_reference")
+        self.assertEqual(body1["suggested_mapping"]["triage_notes"], "outcome")
+        self.assertEqual(body1["suggested_mapping"]["handler"], "analyst_id")
+        self.assertIn("SNOW-*", body1["inferred_case_id_pattern"])
+
+        # 2. Deeply nested JSON envelope with custom wrapper key
+        nested_json = json.dumps({
+            "siem_export": {
+                "metadata": {"source": "custom_soar"},
+                "soc_records": [
+                    {
+                        "ref_id": "JIRA-8801",
+                        "occurred_at": "2026-12-21T08:15:00Z",
+                        "triage_step": "Revoke compromised IAM credentials",
+                        "ioc_ref": "198.51.100.77",
+                        "summary": "Revoked leaked AWS access key and rotated session tokens for affected principal.",
+                    }
+                ],
+            }
+        }).encode("utf-8")
+        r2 = self.client.post(
+            "/api/v1/ingestion/assess-file",
+            files={"file": ("nested_soar.json", nested_json, "application/json")},
+        )
+        self.assertEqual(r2.status_code, 200, r2.text)
+        body2 = r2.json()
+        self.assertEqual(body2["detected_format"], "json")
+        self.assertEqual(body2["json_extraction_path"], "$.siem_export.soc_records[]")
+        self.assertEqual(body2["total_records"], 1)
+        self.assertEqual(body2["suggested_mapping"]["occurred_at"], "timestamp")
+        self.assertEqual(body2["suggested_mapping"]["triage_step"], "activity")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

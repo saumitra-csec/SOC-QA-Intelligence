@@ -45,3 +45,9 @@
 - **Plain-English Structure**: Executive Summary, What Went Missing, What Went Wrong, How to Fix It, Top Drifting Cases (default top 15), and optional Full Case Appendix (`include_full_appendix=true`).
 - **Standalone Workbench UI (`SOC-QA_Intelligence_Standalone.html`)**: Added **Download PDF Report** button and **Full appendix** toggle on the Results banner with matching white-background orange-accented printable layout.
 - **Verification**: Full backend suite passing **29/29 tests** (`backend/tests/test_platform.py`).
+
+## 2026-12-25 — Authentic Playbook Expansion, Per-File Dynamic Profiler
+- Expanded verbatim official institutional playbook library to **33 executable playbooks** (4–18 steps, zero synthetic 5-step templates) alongside **295** `reference_catalog_only` scenarios.
+- Added standalone per-file dynamic parameter profiler (`backend/app/services/ingestion/dynamic_profiler.py`) and `POST /api/v1/ingestion/assess-file` endpoint (delimiter sniffing, recursive JSON array extraction, stratified column statistics, live playbook vocabulary matching).
+- Removed all hardcoded frontend counts (`347`, `319`, stale `19`), fabricated timestamps (`2026-11-21`), silent `phishing` fallback, and static `DQ-04` / `(0 dropped)` labels; added live **Executable (33) / Reference Catalog (295)** browser toggle in `SOC-QA_Intelligence_Standalone.html`.
+- Verified **30/30** backend unit tests (`backend.tests.test_platform`) and `node --check` on standalone JS.

@@ -171,7 +171,7 @@ def evaluate_dataset_quality(dataset_id: str) -> Dict[str, Any]:
                 "dimension": "Inconsistent incident classifications",
                 "count": inconsistent_classifications_count,
                 "status": "PASS" if inconsistent_classifications_count == 0 else "FAIL",
-                "note": "Validates incident_type against the three benchmark categories.",
+                "note": f"Validates incident_type against the {len(VALID_INCIDENT_TYPES)} loaded canonical incident categories.",
             },
             {
                 "check_id": "DQ-08",

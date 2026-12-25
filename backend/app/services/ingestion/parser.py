@@ -11,6 +11,11 @@ import chardet
 
 from backend.app.core.config import settings
 from backend.app.core.database import db_manager, utc_now_iso
+from backend.app.services.ingestion.dynamic_profiler import (
+    extract_json_records_dynamically,
+    parse_delimited_text_dynamically,
+    profile_file_columns,
+)
 from backend.app.core.security import (
     compute_sha256_bytes,
     validate_upload_constraints,
@@ -144,28 +149,11 @@ def detect_encoding(content: bytes) -> str:
 
 
 def parse_csv_bytes(text: str) -> Tuple[List[Dict[str, Any]], List[int]]:
-    records: List[Dict[str, Any]] = []
-    malformed_rows: List[int] = []
-    reader = csv.reader(io.StringIO(text))
+    """Parses delimited text files using dynamic per-file delimiter sniffing."""
     try:
-        headers = next(reader)
-    except StopIteration:
-        raise ValueError("CSV file contains no header row.")
-    headers = [h.strip() for h in headers]
-    if not any(headers):
-        raise ValueError("CSV header row contains no valid column names.")
-    expected_len = len(headers)
-    for idx, row in enumerate(reader, start=1):
-        if not any(cell.strip() for cell in row):
-            continue
-        if len(row) != expected_len:
-            malformed_rows.append(idx)
-            padded = (row + [""] * expected_len)[:expected_len]
-            rec = dict(zip(headers, padded))
-            rec["_malformed_reason"] = f"Column count mismatch: got {len(row)}, expected {expected_len}"
-            records.append(rec)
-        else:
-            records.append(dict(zip(headers, [c.strip() for c in row])))
+        records, malformed_rows, _delim = parse_delimited_text_dynamically(text)
+    except ValueError as exc:
+        raise ValueError(str(exc).replace("Delimited", "CSV")) from exc
     return records, malformed_rows
 
 
@@ -231,39 +219,12 @@ def parse_xlsx_bytes(content: bytes) -> Tuple[List[Dict[str, Any]], List[int]]:
 
 
 def parse_json_bytes(text: str) -> Tuple[List[Dict[str, Any]], List[int]]:
+    """Parses arbitrary JSON payloads by dynamically locating the primary record array."""
     try:
         data = json.loads(text)
     except json.JSONDecodeError as exc:
         raise ValueError(f"Malformed JSON file: {exc}") from exc
-    if isinstance(data, dict):
-        items = None
-        for wrap_key in ("records", "events", "actions", "logs", "data", "items", "rows", "cases"):
-            if wrap_key in data and isinstance(data[wrap_key], list):
-                items = data[wrap_key]
-                break
-        if items is None:
-            items = [data]
-    elif isinstance(data, list):
-        items = data
-    else:
-        raise ValueError("JSON root must be an array of objects or a structured object.")
-
-    records: List[Dict[str, Any]] = []
-    malformed: List[int] = []
-    for idx, item in enumerate(items, start=1):
-        if isinstance(item, dict):
-            # Flatten nested Windows Event Log 'event_data' objects while preserving original keys
-            if isinstance(item.get("event_data"), dict):
-                flat = {k: v for k, v in item.items() if k != "event_data"}
-                for ed_k, ed_v in item["event_data"].items():
-                    if ed_k not in flat:
-                        flat[ed_k] = ed_v
-                records.append(flat)
-            else:
-                records.append(item)
-        else:
-            malformed.append(idx)
-            records.append({"_raw_value": str(item), "_malformed_reason": "Record is not a JSON object"})
+    records, malformed, _path = extract_json_records_dynamically(data)
     return records, malformed
 
 
@@ -353,104 +314,22 @@ _ANALYST_KEYS = {"activity", "playbook_step_id", "analyst_id", "justification_no
 
 def profile_schema_with_heuristics(records: List[Dict[str, Any]], category: str) -> Dict[str, Any]:
     """
-    Profiles an arbitrary uploaded file's columns using both header synonym matching
-    and cell-value heuristics (ISO timestamps, case ID patterns, forensic indicators,
-    long free-text notes). Returns confidence scores and whether human confirmation
-    is recommended before normalization.
+    Profiles an arbitrary uploaded file's columns individually via the dynamic per-file
+    profiler (header token similarity + stratified cell-value statistics + live playbook vocabulary).
     """
-    sample = records[:100]
-    all_fields: List[str] = []
-    seen = set()
-    for r in sample:
-        for k in r.keys():
-            if not k.startswith("_") and k not in seen:
-                seen.add(k)
-                all_fields.append(k)
-
-    column_profiles: List[Dict[str, Any]] = []
-    suggested_mapping: Dict[str, str] = {}
-    used_targets = set()
-
-    for col in all_fields:
-        low = col.lower().strip().replace(" ", "_").replace("-", "_")
-        non_empty = [str(r.get(col)).strip() for r in sample if r.get(col) not in (None, "")]
-        sample_vals = non_empty[:3]
-
-        target = None
-        confidence = 0.0
-        reason = "unmatched"
-
-        if low in CANONICAL_ANALYST_TARGETS:
-            target = low
-            confidence = 1.0
-            reason = "exact_canonical_header"
-        elif low in DEFAULT_FIELD_SYNONYMS:
-            target = DEFAULT_FIELD_SYNONYMS[low]
-            confidence = 0.92
-            reason = "header_synonym"
-        elif non_empty:
-            ts_hits = sum(1 for v in non_empty if _ISO_TS_VAL_RE.match(v)) / len(non_empty)
-            case_hits = sum(1 for v in non_empty if _CASE_VAL_RE.match(v)) / len(non_empty)
-            evd_hits = sum(1 for v in non_empty if _EVD_VAL_RE.search(v)) / len(non_empty)
-            avg_len = sum(len(v) for v in non_empty) / len(non_empty)
-            if ts_hits >= 0.7 and "timestamp" not in used_targets:
-                target, confidence, reason = "timestamp", round(0.75 + 0.2 * ts_hits, 2), "value_heuristic_iso_timestamp"
-            elif case_hits >= 0.6 and "case_id" not in used_targets:
-                target, confidence, reason = "case_id", round(0.72 + 0.2 * case_hits, 2), "value_heuristic_case_id_pattern"
-            elif evd_hits >= 0.4 and "evidence_reference" not in used_targets and avg_len < 120:
-                target, confidence, reason = "evidence_reference", round(0.65 + 0.2 * evd_hits, 2), "value_heuristic_forensic_indicator"
-            elif avg_len >= 32 and "outcome" not in used_targets:
-                target, confidence, reason = "outcome", 0.68, "value_heuristic_long_freetext_note"
-
-        if target:
-            suggested_mapping[col] = target
-            used_targets.add(target)
-        else:
-            suggested_mapping[col] = low
-
-        column_profiles.append(
-            {
-                "source_column": col,
-                "suggested_target": suggested_mapping[col],
-                "confidence": confidence,
-                "inference_reason": reason,
-                "non_empty_rate": round(len(non_empty) / max(len(sample), 1), 3),
-                "sample_values": sample_vals,
-            }
-        )
-
-    # Telemetry vs Analyst activity separation estimate
-    telemetry_rows = 0
-    analyst_rows = 0
-    mixed_rows = 0
-    for r in records:
-        present_low = {k.lower() for k, v in r.items() if v not in (None, "") and not k.startswith("_")}
-        has_tel = bool(present_low & _TELEMETRY_ONLY_KEYS)
-        has_ana = bool(present_low & _ANALYST_KEYS)
-        if has_ana and has_tel:
-            mixed_rows += 1
-        elif has_ana:
-            analyst_rows += 1
-        elif has_tel:
-            telemetry_rows += 1
-
-    low_conf_cols = [c["source_column"] for c in column_profiles if 0.0 < c["confidence"] < 0.85]
+    dyn = profile_file_columns(records, category=category)
+    used_targets = set(dyn["suggested_mapping"].values())
     expected = CATEGORY_EXPECTED_FIELDS.get(category, [])
     missing_expected = [ef for ef in expected if ef not in used_targets]
-
     return {
-        "suggested_mapping": suggested_mapping,
-        "column_profiles": column_profiles,
-        "low_confidence_columns": low_conf_cols,
+        "suggested_mapping": dyn["suggested_mapping"],
+        "column_profiles": dyn["column_profiles"],
+        "low_confidence_columns": dyn["low_confidence_columns"],
         "missing_expected_fields": missing_expected,
-        "needs_human_confirmation": bool(low_conf_cols or missing_expected),
-        "telemetry_vs_analyst_breakdown": {
-            "total_records": len(records),
-            "analyst_activity_rows": analyst_rows,
-            "raw_telemetry_rows": telemetry_rows,
-            "mixed_rows": mixed_rows,
-            "unclassified_rows": max(0, len(records) - analyst_rows - telemetry_rows - mixed_rows),
-        },
+        "needs_human_confirmation": bool(dyn["low_confidence_columns"] or missing_expected),
+        "inferred_category": dyn["inferred_category"],
+        "inferred_case_id_pattern": dyn["inferred_case_id_pattern"],
+        "telemetry_vs_analyst_breakdown": dyn["telemetry_vs_analyst_breakdown"],
     }
 
 
