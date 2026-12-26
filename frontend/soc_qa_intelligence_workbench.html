@@ -1140,7 +1140,7 @@
         const steps = pb.steps || [];
         const nSt = Math.max(steps.length, 1);
         const pbTypes = (pb.incident_types || [pb.incident_type]).join(' ');
-        const pbToks = new Set(tokenizeWithSynonyms(`${pb.title || ''} ${pb.scope || ''} ${pbTypes}`));
+        const pbToks = new Set(tokenizeSoc(`${pb.title || ''} ${pb.scope || ''} ${pbTypes}`));
         if (pbToks.size) {
           docCount++;
           pbToks.forEach((t) => { df[t] = (df[t] || 0) + 1; });
@@ -1155,7 +1155,7 @@
           const fw = _rawTokensUnified(actClean);
           if (fw.length) leadCounts[fw[0]] = (leadCounts[fw[0]] || 0) + 1;
 
-          const stToks = tokenizeWithSynonyms(`${actRaw} ${st.description || ''}`);
+          const stToks = tokenizeSoc(`${actRaw} ${st.description || ''}`);
           if (stToks.length) {
             docCount++;
             new Set(stToks).forEach((t) => { df[t] = (df[t] || 0) + 1; });
@@ -1171,7 +1171,7 @@
           const fw = _rawTokensUnified(part);
           if (fw.length) leadCounts[fw[0]] = (leadCounts[fw[0]] || 0) + 1;
         });
-        const rToks = new Set(tokenizeWithSynonyms(`${ref.title || ''} ${ref.domain || ''} ${ref.incident_type || ''} ${hf}`));
+        const rToks = new Set(tokenizeSoc(`${ref.title || ''} ${ref.domain || ''} ${ref.incident_type || ''} ${hf}`));
         if (rToks.size) {
           docCount++;
           rToks.forEach((t) => { df[t] = (df[t] || 0) + 1; });
@@ -1216,7 +1216,7 @@
 
     function _inferPhaseFromCorpus(text) {
       _initUnifiedSynthesizer();
-      const toks = tokenizeWithSynonyms(text);
+      const toks = tokenizeSoc(text);
       const cents = _UNIFIED_SYNTH_STATE.phaseCentroids;
       if (!toks.length || !Object.keys(cents).length) return 'analysis';
       const idf = _UNIFIED_SYNTH_STATE.corpusIdf;
@@ -1252,7 +1252,7 @@
       const refList = (typeof REFERENCE_CATALOG !== 'undefined' && Array.isArray(REFERENCE_CATALOG)) ? REFERENCE_CATALOG : [];
 
       // 1. Discover matching Reference Catalog models
-      const qToksRef = tokenizeWithSynonyms(`${normInc.replace(/_/g, ' ')} ${obsText}`);
+      const qToksRef = tokenizeSoc(`${normInc.replace(/_/g, ' ')} ${obsText}`);
       const rawIncSet = new Set(_rawTokensUnified(normInc.replace(/_/g, ' ')));
       const exactRefs = [];
       const scoredRefs = [];
@@ -1263,7 +1263,7 @@
           return;
         }
         const rText = `${rInc.replace(/_/g, ' ')} ${ref.title || ''} ${ref.domain || ''} ${ref.highlighted_function || ''}`;
-        const cos = _cosineWeightedUnified(qToksRef, tokenizeWithSynonyms(rText), idf);
+        const cos = _cosineWeightedUnified(qToksRef, tokenizeSoc(rText), idf);
         const sem = semanticSim(normInc.replace(/_/g, ' '), `${rInc.replace(/_/g, ' ')} ${ref.domain || ''}`);
         const refRawSet = new Set(_rawTokensUnified(`${rInc.replace(/_/g, ' ')} ${ref.domain || ''} ${ref.title || ''}`));
         let rawOv = 0;
@@ -1284,8 +1284,8 @@
 
       // 2. Discover contributing verbatim institutional playbooks
       const refCtx = refMatches.map((m) => `${m.ref.domain || ''} ${m.ref.title || ''} ${m.ref.highlighted_function || ''}`).join(' ');
-      const qToksPb = tokenizeWithSynonyms(`${normInc.replace(/_/g, ' ')} ${refCtx} ${obsText}`);
-      const incSynSet = new Set(tokenizeWithSynonyms(normInc.replace(/_/g, ' ')));
+      const qToksPb = tokenizeSoc(`${normInc.replace(/_/g, ' ')} ${refCtx} ${obsText}`);
+      const incSynSet = new Set(tokenizeSoc(normInc.replace(/_/g, ' ')));
       const exactPbs = [];
       const semPbs = [];
       (PLAYBOOKS || []).forEach((pb) => {
@@ -1297,9 +1297,9 @@
         const tagsStr = itypes.map((t) => t.replace(/_/g, ' ')).join(' ');
         const stepsStr = (pb.steps || []).slice(0, 12).map((s) => s.activity || '').join(' ');
         const pbFull = `${tagsStr} ${pb.title || ''} ${pb.scope || ''} ${stepsStr}`;
-        const cos = _cosineWeightedUnified(qToksPb, tokenizeWithSynonyms(pbFull), idf);
+        const cos = _cosineWeightedUnified(qToksPb, tokenizeSoc(pbFull), idf);
         const tagSim = Math.max(0, ...itypes.map((t) => semanticSim(normInc.replace(/_/g, ' '), t.replace(/_/g, ' '))));
-        const titleToks = new Set(tokenizeWithSynonyms(`${tagsStr} ${pb.title || ''}`));
+        const titleToks = new Set(tokenizeSoc(`${tagsStr} ${pb.title || ''}`));
         let ov = 0;
         incSynSet.forEach((t) => { if (titleToks.has(t)) ov++; });
         const ovRate = incSynSet.size ? ov / incSynSet.size : 0;
@@ -1691,9 +1691,8 @@
         perPb = [unifiedEval, ...verbatimPerPb];
       }
 
-      const sConf = mode === 'dynamic'
-        ? primary.score100
-        : Number((verbatimPerPb.reduce((a, b) => a + b.score100, 0) / Math.max(verbatimPerPb.length, 1)).toFixed(1));
+      // In Strict mode use the pinned/best-matched verbatim playbook score (matching Python backend parity)
+      const sConf = primary ? primary.score100 : 0;
       const totalActs = c.actions.length;
       const withEv = c.actions.filter((a) => {
         const hasPtr = (a.evidence || '').trim().length > 0;
