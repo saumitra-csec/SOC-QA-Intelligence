@@ -224,7 +224,7 @@
         <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-black/60 border border-orange-500/25 text-xs">
           <div class="flex items-center gap-2">
             <span class="font-mono uppercase tracking-wider text-orange-400 font-semibold">Matching Engine:</span>
-            <span id="homeModeHint" class="text-orange-200/70">Tiered normalization, SOC synonyms, forensic artefacts &amp; auto-routing</span>
+            <span id="homeModeHint" class="text-orange-200/70">Dynamic Unified Playbook (all playbooks + reference model per incident type) &amp; semantic matching</span>
           </div>
           <div class="inline-flex rounded-lg border border-orange-500/35 overflow-hidden shrink-0">
             <button type="button" id="modeBtnDynamic" class="px-3 py-1 font-mono font-bold text-[11px] bg-orange-500 text-black">Dynamic</button>
@@ -1085,6 +1085,436 @@
       return top.length ? top : [scored[0].pb];
     }
 
+    // ==================== DYNAMIC UNIFIED INCIDENT-TYPE PLAYBOOK SYNTHESIZER ====================
+    // Zero hardcoded per-incident-type parameter checks: learns corpus IDF, IR phase centroids,
+    // canonical phase lifecycle ordering, and action-clause leading verbs directly from PLAYBOOKS
+    // and REFERENCE_CATALOG at runtime.
+    const _UNIFIED_SYNTH_STATE = {
+      initialized: false,
+      corpusIdf: {},
+      phaseCentroids: {},
+      phaseOrderScores: {},
+      leadingVerbs: new Set(),
+      cache: {}
+    };
+
+    function _rawTokensUnified(text) {
+      return normActionText(text).split(/\s+/).filter((t) => t.length > 1);
+    }
+
+    function _cosineWeightedUnified(toksA, toksB, idf) {
+      if (!toksA.length || !toksB.length) return 0;
+      const ca = {}, cb = {};
+      toksA.forEach((t) => { ca[t] = (ca[t] || 0) + 1; });
+      toksB.forEach((t) => { cb[t] = (cb[t] || 0) + 1; });
+      const keys = new Set([...Object.keys(ca), ...Object.keys(cb)]);
+      let dot = 0, na = 0, nb = 0;
+      keys.forEach((k) => {
+        const w = idf[k] || 1.0;
+        const va = (ca[k] || 0) * w;
+        const vb = (cb[k] || 0) * w;
+        dot += va * vb;
+        na += va * va;
+        nb += vb * vb;
+      });
+      return (na > 0 && nb > 0) ? (dot / (Math.sqrt(na) * Math.sqrt(nb))) : 0;
+    }
+
+    function _medianNum(arr) {
+      if (!arr || !arr.length) return 0.5;
+      const s = [...arr].sort((a, b) => a - b);
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+    }
+
+    function _initUnifiedSynthesizer() {
+      if (_UNIFIED_SYNTH_STATE.initialized) return;
+      const df = {};
+      let docCount = 0;
+      const phaseTokCounts = {};
+      const phasePositions = {};
+      const leadCounts = {};
+      const refList = (typeof REFERENCE_CATALOG !== 'undefined' && Array.isArray(REFERENCE_CATALOG)) ? REFERENCE_CATALOG : [];
+
+      (PLAYBOOKS || []).forEach((pb) => {
+        const steps = pb.steps || [];
+        const nSt = Math.max(steps.length, 1);
+        const pbTypes = (pb.incident_types || [pb.incident_type]).join(' ');
+        const pbToks = new Set(tokenizeWithSynonyms(`${pb.title || ''} ${pb.scope || ''} ${pbTypes}`));
+        if (pbToks.size) {
+          docCount++;
+          pbToks.forEach((t) => { df[t] = (df[t] || 0) + 1; });
+        }
+        steps.forEach((st, idx) => {
+          const ph = String(st.phase || 'analysis').trim().toLowerCase();
+          const relPos = nSt > 1 ? idx / (nSt - 1) : 0.5;
+          (phasePositions[ph] = phasePositions[ph] || []).push(relPos);
+
+          const actRaw = String(st.activity || st.step_name || '').trim();
+          const actClean = actRaw.replace(/^step\s*\d+\s*[:.-]\s*/i, '').trim();
+          const fw = _rawTokensUnified(actClean);
+          if (fw.length) leadCounts[fw[0]] = (leadCounts[fw[0]] || 0) + 1;
+
+          const stToks = tokenizeWithSynonyms(`${actRaw} ${st.description || ''}`);
+          if (stToks.length) {
+            docCount++;
+            new Set(stToks).forEach((t) => { df[t] = (df[t] || 0) + 1; });
+            const pMap = (phaseTokCounts[ph] = phaseTokCounts[ph] || {});
+            stToks.forEach((t) => { pMap[t] = (pMap[t] || 0) + 1; });
+          }
+        });
+      });
+
+      refList.forEach((ref) => {
+        const hf = String(ref.highlighted_function || '').trim();
+        hf.split(/\s*;\s*/).forEach((part) => {
+          const fw = _rawTokensUnified(part);
+          if (fw.length) leadCounts[fw[0]] = (leadCounts[fw[0]] || 0) + 1;
+        });
+        const rToks = new Set(tokenizeWithSynonyms(`${ref.title || ''} ${ref.domain || ''} ${ref.incident_type || ''} ${hf}`));
+        if (rToks.size) {
+          docCount++;
+          rToks.forEach((t) => { df[t] = (df[t] || 0) + 1; });
+        }
+      });
+
+      const nDocs = Math.max(docCount, 1);
+      const idf = {};
+      Object.entries(df).forEach(([tok, cnt]) => {
+        idf[tok] = Math.log((nDocs + 1) / (cnt + 1)) + 1.0;
+      });
+      _UNIFIED_SYNTH_STATE.corpusIdf = idf;
+
+      const leadSet = new Set();
+      Object.entries(leadCounts).forEach(([tok, cnt]) => { if (cnt >= 2) leadSet.add(tok); });
+      _UNIFIED_SYNTH_STATE.leadingVerbs = leadSet;
+
+      const centroids = {};
+      Object.entries(phaseTokCounts).forEach(([ph, counts]) => {
+        const vec = {};
+        let sq = 0;
+        Object.entries(counts).forEach(([tok, cnt]) => {
+          const val = cnt * (idf[tok] || 1.0);
+          vec[tok] = val;
+          sq += val * val;
+        });
+        const norm = Math.sqrt(sq);
+        if (norm > 0) {
+          centroids[ph] = {};
+          Object.entries(vec).forEach(([tok, val]) => { centroids[ph][tok] = val / norm; });
+        }
+      });
+      _UNIFIED_SYNTH_STATE.phaseCentroids = centroids;
+
+      const orderScores = {};
+      Object.entries(phasePositions).forEach(([ph, list]) => {
+        orderScores[ph] = Number(_medianNum(list).toFixed(4));
+      });
+      _UNIFIED_SYNTH_STATE.phaseOrderScores = orderScores;
+      _UNIFIED_SYNTH_STATE.initialized = true;
+    }
+
+    function _inferPhaseFromCorpus(text) {
+      _initUnifiedSynthesizer();
+      const toks = tokenizeWithSynonyms(text);
+      const cents = _UNIFIED_SYNTH_STATE.phaseCentroids;
+      if (!toks.length || !Object.keys(cents).length) return 'analysis';
+      const idf = _UNIFIED_SYNTH_STATE.corpusIdf;
+      const counts = {};
+      toks.forEach((t) => { counts[t] = (counts[t] || 0) + 1; });
+      const qVec = {};
+      let sq = 0;
+      Object.entries(counts).forEach(([t, c]) => {
+        const v = c * (idf[t] || 1.0);
+        qVec[t] = v;
+        sq += v * v;
+      });
+      const qNorm = Math.sqrt(sq);
+      if (qNorm <= 0) return 'analysis';
+      let bestPh = 'analysis', bestSim = -1;
+      Object.entries(cents).forEach(([ph, cVec]) => {
+        let dot = 0;
+        Object.entries(qVec).forEach(([t, v]) => { dot += (v / qNorm) * (cVec[t] || 0); });
+        if (dot > bestSim) { bestSim = dot; bestPh = ph; }
+      });
+      return bestPh;
+    }
+
+    function synthesizeUnifiedPlaybook(attackCat, caseActions = [], maxUnifiedSteps = 14) {
+      _initUnifiedSynthesizer();
+      const normInc = normActionText(attackCat).replace(/\s+/g, '_') || 'general_incident_response';
+      const obsText = (caseActions || []).slice(0, 10).map((a) => String(a.activity || '')).filter(Boolean).join(' ').trim();
+      const cacheKey = `${normInc}::${maxUnifiedSteps}`;
+      if (!obsText && _UNIFIED_SYNTH_STATE.cache[cacheKey]) return _UNIFIED_SYNTH_STATE.cache[cacheKey];
+
+      const idf = _UNIFIED_SYNTH_STATE.corpusIdf;
+      const orderScores = _UNIFIED_SYNTH_STATE.phaseOrderScores;
+      const refList = (typeof REFERENCE_CATALOG !== 'undefined' && Array.isArray(REFERENCE_CATALOG)) ? REFERENCE_CATALOG : [];
+
+      // 1. Discover matching Reference Catalog models
+      const qToksRef = tokenizeWithSynonyms(`${normInc.replace(/_/g, ' ')} ${obsText}`);
+      const rawIncSet = new Set(_rawTokensUnified(normInc.replace(/_/g, ' ')));
+      const exactRefs = [];
+      const scoredRefs = [];
+      refList.forEach((ref) => {
+        const rInc = normActionText(ref.incident_type || '').replace(/\s+/g, '_');
+        if (rInc === normInc) {
+          exactRefs.push({ ref, sim: 1.0, reason: 'exact_incident_type' });
+          return;
+        }
+        const rText = `${rInc.replace(/_/g, ' ')} ${ref.title || ''} ${ref.domain || ''} ${ref.highlighted_function || ''}`;
+        const cos = _cosineWeightedUnified(qToksRef, tokenizeWithSynonyms(rText), idf);
+        const sem = semanticSim(normInc.replace(/_/g, ' '), `${rInc.replace(/_/g, ' ')} ${ref.domain || ''}`);
+        const refRawSet = new Set(_rawTokensUnified(`${rInc.replace(/_/g, ' ')} ${ref.domain || ''} ${ref.title || ''}`));
+        let rawOv = 0;
+        rawIncSet.forEach((t) => { if (refRawSet.has(t)) rawOv++; });
+        const rawRate = rawIncSet.size ? rawOv / rawIncSet.size : 0;
+        const sim = Number((0.40 * cos + 0.30 * sem + 0.30 * rawRate).toFixed(4));
+        if (sim > 0) scoredRefs.push({ ref, sim, reason: 'semantic_reference_match' });
+      });
+      scoredRefs.sort((a, b) => b.sim - a.sim);
+      let refMatches = [];
+      if (exactRefs.length) {
+        refMatches = [...exactRefs, ...scoredRefs.slice(0, 2).filter((x) => x.sim >= 0.48)].slice(0, 3);
+      } else if (scoredRefs.length) {
+        const cut = Math.max(0.24, scoredRefs[0].sim * 0.78);
+        const sel = scoredRefs.filter((x) => x.sim >= cut).slice(0, 3);
+        refMatches = sel.length ? sel : scoredRefs.slice(0, 1);
+      }
+
+      // 2. Discover contributing verbatim institutional playbooks
+      const refCtx = refMatches.map((m) => `${m.ref.domain || ''} ${m.ref.title || ''} ${m.ref.highlighted_function || ''}`).join(' ');
+      const qToksPb = tokenizeWithSynonyms(`${normInc.replace(/_/g, ' ')} ${refCtx} ${obsText}`);
+      const incSynSet = new Set(tokenizeWithSynonyms(normInc.replace(/_/g, ' ')));
+      const exactPbs = [];
+      const semPbs = [];
+      (PLAYBOOKS || []).forEach((pb) => {
+        const itypes = (pb.incident_types || [pb.incident_type]).map((t) => normActionText(t).replace(/\s+/g, '_'));
+        if (itypes.includes(normInc)) {
+          exactPbs.push({ pb, sim: 1.0, reason: 'exact_incident_type_tag' });
+          return;
+        }
+        const tagsStr = itypes.map((t) => t.replace(/_/g, ' ')).join(' ');
+        const stepsStr = (pb.steps || []).slice(0, 12).map((s) => s.activity || '').join(' ');
+        const pbFull = `${tagsStr} ${pb.title || ''} ${pb.scope || ''} ${stepsStr}`;
+        const cos = _cosineWeightedUnified(qToksPb, tokenizeWithSynonyms(pbFull), idf);
+        const tagSim = Math.max(0, ...itypes.map((t) => semanticSim(normInc.replace(/_/g, ' '), t.replace(/_/g, ' '))));
+        const titleToks = new Set(tokenizeWithSynonyms(`${tagsStr} ${pb.title || ''}`));
+        let ov = 0;
+        incSynSet.forEach((t) => { if (titleToks.has(t)) ov++; });
+        const ovRate = incSynSet.size ? ov / incSynSet.size : 0;
+        const combined = Number((0.45 * cos + 0.35 * tagSim + 0.20 * ovRate).toFixed(4));
+        semPbs.push({ pb, sim: combined, reason: 'semantic_corpus_match' });
+      });
+      semPbs.sort((a, b) => b.sim - a.sim);
+      let pbMatches = [];
+      if (exactPbs.length) {
+        pbMatches = [...exactPbs, ...semPbs.filter((x) => x.sim >= 0.42).slice(0, 2)];
+      } else if (semPbs.length) {
+        const cut = Math.max(0.20, semPbs[0].sim * 0.72);
+        const sel = semPbs.filter((x) => x.sim >= cut).slice(0, 4);
+        pbMatches = sel.length ? sel : semPbs.slice(0, 2);
+      }
+
+      // 3. Collect raw verbatim steps + reference-model objectives
+      const rawSteps = [];
+      const instSet = new Set();
+      pbMatches.forEach(({ pb }) => {
+        const inst = pb.institution || 'Unknown Institution';
+        instSet.add(inst);
+        const steps = pb.steps || [];
+        const nSt = Math.max(steps.length, 1);
+        steps.forEach((st, idx) => {
+          const act = String(st.activity || st.step_name || st.step_id || '').trim();
+          if (!act) return;
+          let ph = String(st.phase || '').trim().toLowerCase();
+          if (!ph || !(ph in orderScores)) ph = _inferPhaseFromCorpus(`${act} ${st.description || ''}`);
+          rawSteps.push({
+            activity: act,
+            description: String(st.description || '').trim(),
+            phase: ph,
+            mandatory: st.mandatory_status ? st.mandatory_status === 'mandatory' : true,
+            evidence_required: Array.isArray(st.evidence_required) ? st.evidence_required : [],
+            source_playbook_id: pb.playbook_id,
+            source_institution: inst,
+            source_step_id: st.step_id || `${pb.playbook_id}-S${idx + 1}`,
+            rel_pos: nSt > 1 ? idx / (nSt - 1) : 0.5,
+            is_ref: false,
+            ref_id: null
+          });
+        });
+      });
+
+      // Extract Reference Model objectives via corpus-learned leading action verbs
+      const refObjectives = [];
+      const seenObjNorm = new Set();
+      refMatches.forEach(({ ref }) => {
+        const hf = String(ref.highlighted_function || '').trim().replace(/\.$/, '');
+        if (!hf) return;
+        const clauses = [];
+        hf.split(/\s*;\s*/).forEach((semiPart) => {
+          const merged = [];
+          semiPart.split(/,\s+(?:and\s+)?|\s+and\s+/i).forEach((sp) => {
+            const cleanSp = sp.trim().replace(/^,|,$/g, '').trim();
+            if (!cleanSp) return;
+            const fw = _rawTokensUnified(cleanSp);
+            const startsVerb = fw.length >= 2 && _UNIFIED_SYNTH_STATE.leadingVerbs.has(fw[0]);
+            if (!merged.length || startsVerb) merged.push(cleanSp);
+            else merged[merged.length - 1] = `${merged[merged.length - 1]}, ${cleanSp}`;
+          });
+          clauses.push(...merged);
+        });
+        clauses.forEach((cl) => {
+          const clean = cl.trim().replace(/,$/, '');
+          if (clean.split(/\s+/).length < 3) return;
+          const nCl = normActionText(clean);
+          if (!nCl || seenObjNorm.has(nCl)) return;
+          seenObjNorm.add(nCl);
+          const ph = _inferPhaseFromCorpus(`${clean} ${ref.domain || ''}`);
+          refObjectives.push({
+            activity: clean.charAt(0).toUpperCase() + clean.slice(1),
+            description: `Reference model objective (${ref.title || ref.playbook_id}): ${clean}`,
+            phase: ph,
+            mandatory: true,
+            evidence_required: [],
+            source_playbook_id: ref.playbook_id,
+            source_institution: `Reference Model (${ref.domain || 'Scenario Catalog'})`,
+            source_step_id: `${ref.playbook_id}-OBJ-${String(refObjectives.length + 1).padStart(2, '0')}`,
+            rel_pos: orderScores[ph] != null ? orderScores[ph] : 0.5,
+            is_ref: true,
+            ref_id: ref.playbook_id
+          });
+        });
+      });
+
+      // 4. Agglomerative semantic clustering across all candidates
+      const clusters = [];
+      [...rawSteps, ...refObjectives].forEach((cand) => {
+        let bestCl = null, bestSim = 0;
+        clusters.forEach((cl) => {
+          const thresh = cl.phase === cand.phase ? 0.40 : 0.58;
+          let sim = semanticSim(cand.activity, cl.repActivity);
+          for (let k = 0; k < Math.min(cl.members.length, 4); k++) {
+            const ms = semanticSim(cand.activity, cl.members[k].activity);
+            if (ms > sim) sim = ms;
+          }
+          if (sim >= thresh && sim > bestSim) { bestSim = sim; bestCl = cl; }
+        });
+        if (bestCl) {
+          bestCl.members.push(cand);
+          if (bestCl.repIsRef && !cand.is_ref) {
+            bestCl.repActivity = cand.activity;
+            bestCl.repIsRef = false;
+          }
+        } else {
+          clusters.push({ phase: cand.phase, repActivity: cand.activity, repIsRef: cand.is_ref, members: [cand] });
+        }
+      });
+
+      // 5. Dynamic compression to <= maxUnifiedSteps (folding merged phrasings into alternatives)
+      while (clusters.length > maxUnifiedSteps) {
+        const phCounts = {};
+        clusters.forEach((cl) => { phCounts[cl.phase] = (phCounts[cl.phase] || 0) + 1; });
+        const hasDupPhase = Object.values(phCounts).some((c) => c > 1);
+        let bestI = -1, bestJ = -1, bestScore = -1;
+        for (let i = 0; i < clusters.length; i++) {
+          for (let j = i + 1; j < clusters.length; j++) {
+            const samePh = clusters[i].phase === clusters[j].phase;
+            if (!samePh && hasDupPhase) continue;
+            const s = semanticSim(clusters[i].repActivity, clusters[j].repActivity) + (samePh ? 0.08 * Math.min(phCounts[clusters[i].phase], 5) : 0);
+            if (s > bestScore) { bestScore = s; bestI = i; bestJ = j; }
+          }
+        }
+        if (bestI < 0) break;
+        clusters[bestI].members.push(...clusters[bestJ].members);
+        clusters.splice(bestJ, 1);
+      }
+
+      // 6. Finalize medoid steps, consensus ratios, alternatives, and provenance
+      const totalInst = Math.max(instSet.size, 1);
+      const finalized = clusters.map((cl) => {
+        const mems = cl.members;
+        const verbMems = mems.filter((m) => !m.is_ref);
+        const pool = verbMems.length ? verbMems : mems;
+        let medoid = pool[0];
+        if (pool.length > 1) {
+          let bestAvg = -1;
+          const lim = Math.min(pool.length, 8);
+          for (let i = 0; i < lim; i++) {
+            let sum = 0;
+            for (let j = 0; j < lim; j++) sum += semanticSim(pool[i].activity, pool[j].activity);
+            const avg = sum / lim;
+            if (avg > bestAvg) { bestAvg = avg; medoid = pool[i]; }
+          }
+        }
+        const srcPbs = [...new Set(mems.filter((m) => !m.is_ref).map((m) => m.source_playbook_id))].sort();
+        const srcInsts = [...new Set(mems.filter((m) => !m.is_ref).map((m) => m.source_institution))].sort();
+        const refIds = [...new Set(mems.filter((m) => m.ref_id).map((m) => m.ref_id))].sort();
+        const seenAlt = new Set([normActionText(medoid.activity)]);
+        const alts = [];
+        mems.forEach((m) => {
+          const na = normActionText(m.activity);
+          if (na && !seenAlt.has(na)) { seenAlt.add(na); alts.push(m.activity); }
+        });
+        const evReqs = [...new Set(mems.flatMap((m) => m.evidence_required || []).filter(Boolean))].sort();
+        const anyMand = mems.some((m) => m.mandatory);
+        const phRank = orderScores[cl.phase] != null ? orderScores[cl.phase] : 0.5;
+        const medRel = _medianNum(mems.map((m) => m.rel_pos));
+        return {
+          _sortA: phRank,
+          _sortB: medRel,
+          activity: medoid.activity,
+          description: medoid.description || `Unified ${cl.phase} step synthesized from ${mems.length} institutional/reference source(s).`,
+          phase: cl.phase,
+          mandatory_status: anyMand ? 'mandatory' : 'conditional',
+          evidence_required: evReqs,
+          permitted_alternatives: alts,
+          consensus_ratio: srcInsts.length ? Number((srcInsts.length / totalInst).toFixed(3)) : 0,
+          source_playbooks: srcPbs,
+          source_institutions: srcInsts,
+          reference_catalog_ids: refIds,
+          merged_from_steps: mems.map((m) => ({
+            playbook_id: m.source_playbook_id,
+            institution: m.source_institution,
+            step_id: m.source_step_id,
+            activity: m.activity,
+            is_reference_objective: m.is_ref
+          }))
+        };
+      }).sort((a, b) => (a._sortA - b._sortA) || (a._sortB - b._sortB));
+
+      const slugTag = normInc.toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 8) || 'INC';
+      const unifiedSteps = finalized.map((f, idx) => {
+        const { _sortA, _sortB, ...clean } = f;
+        return { ...clean, step_id: `UNI-${slugTag}-${String(idx + 1).padStart(2, '0')}`, step_order: idx + 1 };
+      });
+
+      const sortedInsts = [...instSet].sort();
+      const dom = refMatches.length ? (refMatches[0].ref.domain || '') : '';
+      const instSummary = sortedInsts.slice(0, 3).join(', ') + (sortedInsts.length > 3 ? ` +${sortedInsts.length - 3} more` : '') + (refMatches.length ? ' + Reference Model' : '');
+      const unifiedPb = {
+        playbook_id: `UNIFIED-${normInc.toUpperCase()}`,
+        title: `Unified ${formatCategory(normInc)} Playbook${dom ? ' (' + dom + ')' : ''}`,
+        institution: `Unified Consensus (${instSummary || 'Reference Model'})`,
+        incident_type: normInc,
+        incident_types: [normInc],
+        is_unified_dynamic_playbook: true,
+        contributing_playbooks: pbMatches.map((m) => ({ playbook_id: m.pb.playbook_id, institution: m.pb.institution, title: m.pb.title, reason: m.reason, similarity: m.sim })),
+        contributing_institutions: sortedInsts,
+        reference_models_used: refMatches.map((m) => ({ playbook_id: m.ref.playbook_id, title: m.ref.title, domain: m.ref.domain, similarity: m.sim })),
+        synthesis_metadata: {
+          raw_verbatim_steps: rawSteps.length,
+          reference_objectives: refObjectives.length,
+          unified_step_count: unifiedSteps.length,
+          zero_hardcoded_incident_rules: true
+        },
+        steps: unifiedSteps
+      };
+
+      if (!obsText) _UNIFIED_SYNTH_STATE.cache[cacheKey] = unifiedPb;
+      return unifiedPb;
+    }
+
     function evaluateCaseAgainstPlaybook(c, pb) {
       const mode = appState.matchingMode || 'dynamic';
       const mandatory = pb.steps.filter((s) => s.mandatory_status === 'mandatory');
@@ -1094,12 +1524,25 @@
       allIds.forEach((id, i) => { idxMap[id] = i; });
       const nameMap = {};
       const normNameMap = {};
+      const unifiedSourceSidMap = {};
       pb.steps.forEach((s) => {
         nameMap[String(s.activity || '').toLowerCase()] = s.step_id;
         normNameMap[normActionText(s.activity || '')] = s.step_id;
+        (s.permitted_alternatives || []).forEach((alt) => {
+          const al = String(alt || '').toLowerCase();
+          const an = normActionText(alt || '');
+          if (al && !nameMap[al]) nameMap[al] = s.step_id;
+          if (an && !normNameMap[an]) normNameMap[an] = s.step_id;
+        });
+        (s.merged_from_steps || []).forEach((m) => {
+          if (m.step_id) {
+            unifiedSourceSidMap[m.step_id] = unifiedSourceSidMap[m.step_id] || [];
+            if (!unifiedSourceSidMap[m.step_id].includes(s.step_id)) unifiedSourceSidMap[m.step_id].push(s.step_id);
+          }
+        });
       });
 
-      const eqMap = CROSS_STEP_MAP[pb.playbook_id] || {};
+      const eqMap = pb.is_unified_dynamic_playbook ? unifiedSourceSidMap : (CROSS_STEP_MAP[pb.playbook_id] || {});
       const obsSeq = [];
       const obsByStep = {};
       const matchMetaByStep = {};
@@ -1134,8 +1577,12 @@
         } else if (mode === 'dynamic' && actNorm) {
           let bestStep = null, bestSc = 0;
           pb.steps.forEach((s) => {
-            const sc = semanticSim(actRaw, s.activity || '');
-            if (sc > bestSc) { bestSc = sc; bestStep = s; }
+            const cands = [s.activity || '', ...(s.permitted_alternatives || [])];
+            cands.forEach((cand) => {
+              if (!cand) return;
+              const sc = semanticSim(actRaw, cand);
+              if (sc > bestSc) { bestSc = sc; bestStep = s; }
+            });
           });
           if (bestStep && bestSc >= 0.78) {
             obsSeq.push(bestStep.step_id);
@@ -1210,6 +1657,11 @@
         playbook_id: pb.playbook_id,
         title: pb.title,
         institution: pb.institution,
+        isUnified: Boolean(pb.is_unified_dynamic_playbook),
+        contributing_playbooks: pb.contributing_playbooks || null,
+        contributing_institutions: pb.contributing_institutions || null,
+        reference_models_used: pb.reference_models_used || null,
+        synthesis_metadata: pb.synthesis_metadata || null,
         fitness: Number((fitness * 100).toFixed(1)),
         precision: Number((precision * 100).toFixed(1)),
         score100,
@@ -1227,10 +1679,21 @@
     function evaluateCaseSTQS(c) {
       const mode = appState.matchingMode || 'dynamic';
       const relPbs = getRelevantPlaybooks(c.incident_category, c.actions);
-      const perPb = relPbs.map((pb) => evaluateCaseAgainstPlaybook(c, pb));
-      const primary = perPb.find((r) => r.playbook_id === c.pinned_playbook) || perPb[0];
+      const verbatimPerPb = relPbs.map((pb) => evaluateCaseAgainstPlaybook(c, pb));
+      let primary = verbatimPerPb.find((r) => r.playbook_id === c.pinned_playbook) || verbatimPerPb[0];
+      let perPb = verbatimPerPb;
+      let unifiedPb = null;
 
-      const sConf = Number((perPb.reduce((a, b) => a + b.score100, 0) / perPb.length).toFixed(1));
+      if (mode === 'dynamic') {
+        unifiedPb = synthesizeUnifiedPlaybook(c.incident_category, c.actions);
+        const unifiedEval = evaluateCaseAgainstPlaybook(c, unifiedPb);
+        primary = unifiedEval;
+        perPb = [unifiedEval, ...verbatimPerPb];
+      }
+
+      const sConf = mode === 'dynamic'
+        ? primary.score100
+        : Number((verbatimPerPb.reduce((a, b) => a + b.score100, 0) / Math.max(verbatimPerPb.length, 1)).toFixed(1));
       const totalActs = c.actions.length;
       const withEv = c.actions.filter((a) => {
         const hasPtr = (a.evidence || '').trim().length > 0;
@@ -1255,7 +1718,7 @@
       else if (stqs >= 85 && sConf >= 80 && sInv >= 85 && sDoc >= 80) { band = 'STQS-5'; label = 'Exemplary Triage'; }
       else if (stqs >= 70 && sConf >= 75) { band = 'STQS-4'; label = 'Sound Operational Triage'; }
 
-      return { caseObj: c, perPb, primary, sConf, sInv, sDoc, stqs, band, label, reviewQueue: primary.reviewQueue || [] };
+      return { caseObj: c, perPb, primary, unifiedPb, comparisonModel: mode === 'dynamic' ? 'Unified Incident-Type Playbook' : 'Verbatim Institutional Playbooks', sConf, sInv, sDoc, stqs, band, label, reviewQueue: primary.reviewQueue || [] };
     }
 
     // Dynamic per-file format, delimiter, nested-JSON, and XES parser
@@ -2073,7 +2536,7 @@
 
       document.getElementById('drawerCaseBadge').textContent = `${c.case_id} • ${formatCategory(c.incident_category)}`;
       document.getElementById('drawerCaseTitle').textContent = c.title;
-      document.getElementById('drawerCaseMeta').textContent = `Analyst: ${c.analyst}  |  Playbooks Checked: ${ev.perPb.length}  |  Verdict: ${ev.band} — ${ev.label}`;
+      document.getElementById('drawerCaseMeta').textContent = `Analyst: ${c.analyst}  |  Model: ${ev.comparisonModel || 'Verbatim'}  |  Playbooks Checked: ${ev.perPb.length}  |  Verdict: ${ev.band} — ${ev.label}`;
 
       document.getElementById('drawerAxesGrid').innerHTML = `
         <div class="vt-subcard rounded-lg p-3">
@@ -2095,11 +2558,15 @@
       `;
 
       document.getElementById('drawerMultiPbGrid').innerHTML = ev.perPb.map((p) => `
-        <div class="vt-subcard rounded-lg p-3.5 space-y-1.5">
+        <div class="vt-subcard rounded-lg p-3.5 space-y-1.5 ${p.isUnified ? 'border-orange-500/80 bg-orange-500/10' : ''}">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <div class="font-mono font-bold text-xs text-orange-400">${p.playbook_id}</div>
+              <div class="font-mono font-bold text-xs text-orange-400 flex items-center gap-1.5 flex-wrap">
+                <span>${p.playbook_id}</span>
+                ${p.isUnified ? '<span class="px-1.5 py-0.5 rounded bg-orange-500 text-black text-[9px] uppercase font-bold">Unified Dynamic</span>' : '<span class="px-1.5 py-0.5 rounded border border-orange-500/40 text-orange-300 text-[9px] uppercase">Verbatim</span>'}
+              </div>
               <div class="text-[11px] text-orange-200/75">${p.institution}</div>
+              ${p.isUnified && p.contributing_playbooks ? `<div class="text-[10px] font-mono text-orange-300/75 mt-0.5">Combined ${p.contributing_playbooks.length} playbook(s) + ${(p.reference_models_used || []).length} reference model(s) → ${p.synthesis_metadata ? p.synthesis_metadata.unified_step_count : ''} consensus steps</div>` : ''}
             </div>
             <span class="px-2 py-0.5 rounded font-mono text-xs font-bold ${p.isConformant ? 'bg-orange-500 text-black' : 'border border-orange-500 text-orange-400'}">${p.score100}%</span>
           </div>
@@ -2386,14 +2853,14 @@
       const hint = document.getElementById('homeModeHint');
       if (hint) {
         hint.textContent = isDyn
-          ? 'Tiered normalization, SOC synonyms, forensic artefacts & auto-routing'
-          : 'Strict exact playbook_step_id & exact name lookup (baseline)';
+          ? 'Dynamic Unified Playbook (all playbooks + reference model per incident type) & semantic matching'
+          : 'Strict Verbatim Institutional Playbooks (exact step ID & name baseline)';
       }
       if (appState.cases && appState.cases.length) {
         appState.evals = appState.cases.map((c) => evaluateCaseSTQS(c));
         updateModeBadges();
         renderResultsScreen();
-        toast(`Switched to ${isDyn ? 'Dynamic Semantic' : 'Strict Deterministic'} matching`);
+        toast(`Switched to ${isDyn ? 'Dynamic Unified Playbook' : 'Strict Verbatim Playbook'} mode`);
       }
     }
 

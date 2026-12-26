@@ -17,6 +17,9 @@ from backend.app.services.process_mining.dynamic_matcher import (
     extract_forensic_artefacts,
     match_activity_to_playbook_step,
 )
+from backend.app.services.process_mining.unified_playbook_synthesizer import (
+    unified_playbook_synthesizer,
+)
 
 try:
     import pm4py as _pm4py_lib
@@ -769,6 +772,240 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
         }
 
 
+    def check_conformance_against_unified_playbook(
+        self,
+        case_id: str,
+        unified_playbook: Dict[str, Any],
+        active_conditions: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Evaluates a case's observed analyst_activities against a dynamically synthesized
+        Unified Incident-Type Consensus Playbook (used in Dynamic mode).
+        Maps exact unified step IDs, original merged institutional step IDs, exact/normalized
+        names, permitted alternatives from all merged playbooks, and semantic TF-IDF similarity.
+        """
+        with db_manager.connection() as conn:
+            c_row = conn.execute("SELECT * FROM cases WHERE case_id = ?", (case_id,)).fetchone()
+            if not c_row:
+                raise ValueError(f"Case '{case_id}' not found.")
+            obs_rows = conn.execute(
+                "SELECT * FROM analyst_activities WHERE case_id = ? ORDER BY normalized_utc_timestamp ASC",
+                (case_id,),
+            ).fetchall()
+
+        raw_steps = unified_playbook.get("steps", [])
+        expected_steps = []
+        source_sid_to_unified: Dict[str, List[str]] = {}
+        for st in raw_steps:
+            sid = st["step_id"]
+            alts = list(st.get("permitted_alternatives") or [])
+            for m in st.get("merged_from_steps") or []:
+                m_sid = m.get("step_id")
+                if m_sid:
+                    source_sid_to_unified.setdefault(m_sid, [])
+                    if sid not in source_sid_to_unified[m_sid]:
+                        source_sid_to_unified[m_sid].append(sid)
+            expected_steps.append(
+                {
+                    "step_id": sid,
+                    "step_name": st.get("step_name") or st.get("activity") or sid,
+                    "description": st.get("description") or "",
+                    "mandatory_status": st.get("mandatory_status") or ("mandatory" if st.get("mandatory", True) else "conditional"),
+                    "step_order": st.get("step_order", 1),
+                    "is_conditional": 1 if st.get("mandatory_status") == "conditional" else 0,
+                    "condition_expression": None,
+                    "applicable_evidence_requirements_json": json.dumps(st.get("evidence_required") or []),
+                    "_alts_list": alts,
+                }
+            )
+
+        mandatory_ids = [s["step_id"] for s in expected_steps if s["mandatory_status"] == "mandatory"]
+        all_valid_ids = {s["step_id"] for s in expected_steps}
+        step_order_map = {s["step_id"]: s["step_order"] for s in expected_steps}
+        step_name_to_id = {s["step_name"].lower(): s["step_id"] for s in expected_steps}
+        alt_to_step_id = {}
+        for s in expected_steps:
+            for alt in s["_alts_list"]:
+                alt_to_step_id[alt.lower()] = s["step_id"]
+        step_idf = build_step_idf(expected_steps)
+
+        observed_step_seq: List[str] = []
+        observed_rows_expanded: List[Dict[str, Any]] = []
+        step_match_provenance: List[Dict[str, Any]] = []
+        human_review_queue: List[Dict[str, Any]] = []
+        match_method_counts: Counter = Counter()
+
+        for r in obs_rows:
+            sid = r["playbook_step_id"]
+            act_str = r["activity"] or ""
+            mres = match_activity_to_playbook_step(
+                sid=sid,
+                activity=act_str,
+                expected_steps=expected_steps,
+                all_valid_ids=all_valid_ids,
+                equiv_map=source_sid_to_unified,
+                step_name_to_id=step_name_to_id,
+                alt_to_step_id=alt_to_step_id,
+                matching_mode="dynamic",
+                idf=step_idf,
+            )
+            match_method_counts[mres["match_method"]] += 1
+            prov_entry = {
+                "activity_record_id": r["activity_record_id"],
+                "raw_activity": act_str,
+                "raw_step_id": sid,
+                "resolved_step_ids": mres["resolved_step_ids"],
+                "match_method": mres["match_method"],
+                "confidence": mres["confidence"],
+                "needs_human_review": mres["needs_human_review"],
+                "candidate_step_id": mres.get("candidate_step_id"),
+                "candidate_step_name": mres.get("candidate_step_name"),
+            }
+            step_match_provenance.append(prov_entry)
+            if mres["needs_human_review"]:
+                human_review_queue.append(prov_entry)
+
+            for mapped_sid in mres["resolved_step_ids"]:
+                if mres["match_method"] == "cross_playbook_equiv" and observed_step_seq and observed_step_seq[-1] == mapped_sid:
+                    continue
+                observed_step_seq.append(mapped_sid)
+                observed_rows_expanded.append(dict(r))
+
+        obs_counts = Counter(observed_step_seq)
+        skipped_activities = [m_id for m_id in mandatory_ids if obs_counts.get(m_id, 0) == 0]
+        additional_activities = [s_id for s_id in observed_step_seq if s_id not in all_valid_ids]
+        repeated_activities = [s_id for s_id, cnt in obs_counts.items() if cnt > 1 and s_id in all_valid_ids]
+
+        valid_obs_in_order = [s_id for s_id in observed_step_seq if s_id in step_order_map]
+        reordered_activities = []
+        max_order_seen = -1
+        for s_id in valid_obs_in_order:
+            ord_val = step_order_map[s_id]
+            if ord_val < max_order_seen and s_id not in reordered_activities:
+                reordered_activities.append(s_id)
+            if ord_val > max_order_seen:
+                max_order_seen = ord_val
+
+        final_mandatory = mandatory_ids[-1] if mandatory_ids else None
+        is_premature_termination = bool(
+            final_mandatory and (not observed_step_seq or observed_step_seq[-1] != final_mandatory) and final_mandatory in skipped_activities
+        )
+
+        total_mandatory = max(len(mandatory_ids), 1)
+        penalty_tokens = (
+            len(skipped_activities) * 1.0
+            + len(reordered_activities) * 0.5
+            + len(repeated_activities) * 0.35
+            + len(additional_activities) * 0.5
+        )
+        denom = max(total_mandatory + len(observed_step_seq), 1)
+        fitness = round(max(0.0, min(1.0, 1.0 - (penalty_tokens / denom))), 4)
+
+        valid_transitions = max(
+            0,
+            len(observed_step_seq)
+            - len(additional_activities)
+            - len(reordered_activities)
+            - len(repeated_activities),
+        )
+        precision_score = round(valid_transitions / len(observed_step_seq), 4) if observed_step_seq else 0.0
+        is_conformant = (
+            len(skipped_activities) == 0
+            and len(reordered_activities) == 0
+            and len(repeated_activities) == 0
+            and len(additional_activities) == 0
+            and not is_premature_termination
+        )
+
+        obs_by_step_id: Dict[str, List[Dict[str, Any]]] = {}
+        for r, resolved_sid in zip(observed_rows_expanded, observed_step_seq):
+            obs_by_step_id.setdefault(resolved_sid, []).append(dict(r))
+
+        active_cond_set = set(active_conditions or [])
+        step_evaluations: List[Dict[str, Any]] = []
+        state_summary: Counter = Counter()
+        for s, raw_st in zip(expected_steps, raw_steps):
+            sid = s["step_id"]
+            mand_stat = s["mandatory_status"]
+            ev_reqs = json.loads(s.get("applicable_evidence_requirements_json") or "[]")
+            matched_records = obs_by_step_id.get(sid, [])
+            if matched_records:
+                first_rec = matched_records[0]
+                has_ev = bool((first_rec.get("evidence_reference") or "").strip())
+                orig_fields = json.loads(first_rec.get("original_fields_json") or "{}")
+                doc_text = (
+                    first_rec.get("outcome")
+                    or orig_fields.get("justification_note")
+                    or orig_fields.get("notes")
+                    or first_rec.get("activity_status")
+                    or ""
+                ).strip()
+                arts = extract_forensic_artefacts(f"{doc_text} {first_rec.get('evidence_reference') or ''}")
+                if sid in reordered_activities:
+                    eval_state = "out_of_order"
+                    rationale = f"Unified step '{sid}' was executed out of lifecycle order."
+                elif ev_reqs and not has_ev and not arts:
+                    eval_state = "evidence_insufficient"
+                    rationale = f"Unified step '{sid}' was performed, but required evidence {ev_reqs} is missing."
+                elif not doc_text or doc_text.lower() in ("undocumented", "none", "n/a"):
+                    eval_state = "not_documented"
+                    rationale = f"Unified step '{sid}' was observed, but lacks analyst documentation."
+                else:
+                    eval_state = "performed"
+                    rationale = f"Unified step '{sid}' was performed in valid order with supporting evidence."
+            else:
+                if mand_stat == "conditional":
+                    eval_state = "condition_not_met"
+                    rationale = f"Conditional unified step '{sid}' was not triggered."
+                elif mand_stat == "optional":
+                    eval_state = "not_applicable"
+                    rationale = f"Optional unified step '{sid}' is not mandatory."
+                else:
+                    eval_state = "not_performed"
+                    rationale = f"Mandatory unified step '{sid}' was not observed in analyst_activities."
+            state_summary[eval_state] += 1
+            step_evaluations.append(
+                {
+                    "step_id": sid,
+                    "activity": s["step_name"],
+                    "phase": raw_st.get("phase"),
+                    "mandatory_status": mand_stat,
+                    "evaluation_state": eval_state,
+                    "rationale": rationale,
+                    "observed_count": len(matched_records),
+                    "consensus_ratio": raw_st.get("consensus_ratio", 0.0),
+                    "source_playbooks": raw_st.get("source_playbooks", []),
+                    "source_institutions": raw_st.get("source_institutions", []),
+                    "reference_catalog_ids": raw_st.get("reference_catalog_ids", []),
+                }
+            )
+
+        return {
+            "case_id": case_id,
+            "playbook_version_id": unified_playbook["playbook_version_id"],
+            "playbook_id": unified_playbook["playbook_id"],
+            "title": unified_playbook["title"],
+            "institution": unified_playbook["institution"],
+            "is_unified_dynamic_playbook": True,
+            "is_conformant": is_conformant,
+            "fitness": fitness,
+            "precision": precision_score,
+            "playbook_conformance_score_100": round((0.70 * fitness + 0.30 * precision_score) * 100.0, 2),
+            "observed_trace": observed_step_seq,
+            "skipped_activities": skipped_activities,
+            "reordered_activities": reordered_activities,
+            "repeated_activities": repeated_activities,
+            "additional_activities": additional_activities,
+            "is_premature_termination": is_premature_termination,
+            "step_evaluations": step_evaluations,
+            "step_evaluation_counts": dict(state_summary),
+            "matching_mode": "dynamic",
+            "match_method_counts": dict(match_method_counts),
+            "step_match_provenance": step_match_provenance,
+            "human_review_queue": human_review_queue,
+            "computed_at": utc_now_iso(),
+        }
+
     def evaluate_case_standardized_triage_scale(self, case_id: str, matching_mode: str = "strict") -> Dict[str, Any]:
         """
         Compares a single case against ALL playbooks of its relevant attack type (incident_category)
@@ -869,10 +1106,27 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
                 matching_mode=norm_mode,
             )
 
-        # Axis 1: Process Conformance Score (0..100) anchored to pinned institutional playbook
-        # (all secondary institutional playbook comparisons remain preserved in per_playbook_comparisons)
-        if primary_conf_result is not None:
-            s_conf = round(((0.70 * primary_conf_result["fitness"]) + (0.30 * primary_conf_result["precision"])) * 100.0, 2)
+        # Dynamic Mode: synthesize Unified Incident-Type Playbook (all relevant verbatim playbooks + Reference Model)
+        # Strict Mode: evaluate strictly against individual verbatim institutional playbooks
+        unified_pb = None
+        unified_conf = None
+        if norm_mode == "dynamic":
+            obs_acts = [(r["activity"] or "") for r in obs_rows if r["activity"]]
+            unified_pb = unified_playbook_synthesizer.synthesize_unified_playbook(
+                incident_type=incident_cat,
+                observed_activities=obs_acts,
+            )
+            unified_conf = self.check_conformance_against_unified_playbook(
+                case_id=case_id,
+                unified_playbook=unified_pb,
+            )
+
+        # Axis 1: Process Conformance Score (0..100)
+        # - Dynamic mode uses the synthesized Unified Incident-Type Playbook conformance
+        # - Strict mode uses the pinned verbatim institutional playbook conformance
+        active_primary = unified_conf if (norm_mode == "dynamic" and unified_conf is not None) else primary_conf_result
+        if active_primary is not None:
+            s_conf = round(((0.70 * active_primary["fitness"]) + (0.30 * active_primary["precision"])) * 100.0, 2)
         else:
             s_conf = round(sum(conformance_scores) / max(len(conformance_scores), 1), 2)
 
@@ -882,8 +1136,8 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
             1 for r in obs_rows if bool((r["evidence_reference"] or "").strip())
         )
         ev_ratio = (with_evidence / total_obs) if total_obs > 0 else 0.0
-        primary_skipped = len(primary_conf_result["skipped_activities"]) if primary_conf_result else 0
-        primary_premature = bool(primary_conf_result["is_premature_termination"]) if primary_conf_result else False
+        primary_skipped = len(active_primary["skipped_activities"]) if active_primary else 0
+        primary_premature = bool(active_primary["is_premature_termination"]) if active_primary else False
         inv_penalty = (primary_skipped * 18.0) + (25.0 if primary_premature else 0.0)
         s_inv = round(max(0.0, min(100.0, (ev_ratio * 100.0) - inv_penalty)), 2)
 
@@ -956,10 +1210,13 @@ class OperationalProcessMiningEngine(PM4PyServiceContract):
             "stqs_band_code": band_code,
             "stqs_band_label": band_label,
             "matching_mode": norm_mode,
+            "comparison_model": "dynamic_unified_incident_playbook" if norm_mode == "dynamic" else "strict_verbatim_institutional_playbooks",
+            "unified_playbook": unified_pb,
+            "unified_conformance": unified_conf,
             "playbook_routing": routing_info,
             "extracted_artefacts": {k: sorted(v) for k, v in extracted_artefacts_all.items()},
-            "human_review_queue": primary_conf_result.get("human_review_queue", []) if primary_conf_result else [],
-            "match_method_counts": primary_conf_result.get("match_method_counts", {}) if primary_conf_result else {},
+            "human_review_queue": active_primary.get("human_review_queue", []) if active_primary else [],
+            "match_method_counts": active_primary.get("match_method_counts", {}) if active_primary else {},
             "note_evaluations": note_evaluations,
             "scale_formula": "I_STQS = 0.40 * S_conf + 0.35 * S_inv + 0.25 * S_doc (Orthogonal axes always reported separately)",
             "per_playbook_conformance": per_playbook_results,

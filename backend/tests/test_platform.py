@@ -1175,5 +1175,49 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
         self.assertEqual(body2["suggested_mapping"]["triage_step"], "activity")
 
 
+    def test_31_strict_verbatim_vs_dynamic_unified_playbook_synthesis(self):
+        # 1. Verify GET /api/v1/playbooks/unified/{incident_type} synthesizes dynamically
+        #    for both multi-institution verbatim types (ransomware, phishing) and reference-only types (sql_injection)
+        r_ran = self.client.get("/api/v1/playbooks/unified/ransomware")
+        self.assertEqual(r_ran.status_code, 200, r_ran.text)
+        u_ran = r_ran.json()
+        self.assertTrue(u_ran["is_unified_dynamic_playbook"])
+        self.assertEqual(u_ran["playbook_id"], "UNIFIED-RANSOMWARE")
+        self.assertTrue(u_ran["synthesis_metadata"]["zero_hardcoded_incident_rules"])
+        self.assertGreaterEqual(len(u_ran["contributing_playbooks"]), 8)
+        self.assertGreaterEqual(len(u_ran["contributing_institutions"]), 5)
+        self.assertGreaterEqual(len(u_ran["reference_models_used"]), 1)
+        self.assertGreaterEqual(len(u_ran["steps"]), 5)
+        self.assertLessEqual(len(u_ran["steps"]), 14)
+        self.assertTrue(all("source_playbooks" in s and "permitted_alternatives" in s for s in u_ran["steps"]))
+
+        r_sqli = self.client.get("/api/v1/playbooks/unified/sql_injection")
+        self.assertEqual(r_sqli.status_code, 200, r_sqli.text)
+        u_sqli = r_sqli.json()
+        self.assertEqual(u_sqli["playbook_id"], "UNIFIED-SQL_INJECTION")
+        self.assertTrue(any(m["playbook_id"] == "PB-SQL-INJECTION-001" for m in u_sqli["reference_models_used"]))
+        self.assertGreaterEqual(len(u_sqli["contributing_playbooks"]), 1)
+        self.assertGreaterEqual(len(u_sqli["steps"]), 4)
+
+        # 2. Compare Strict vs Dynamic STQS evaluation on CASE-DYN-001 (created in test_26)
+        r_strict = self.client.get("/api/v1/cases/CASE-DYN-001/standardized-triage-scale?matching_mode=strict")
+        self.assertEqual(r_strict.status_code, 200, r_strict.text)
+        s_body = r_strict.json()
+        self.assertEqual(s_body["comparison_model"], "strict_verbatim_institutional_playbooks")
+        self.assertIsNone(s_body["unified_playbook"])
+        self.assertIsNone(s_body["unified_conformance"])
+
+        r_dyn = self.client.get("/api/v1/cases/CASE-DYN-001/standardized-triage-scale?matching_mode=dynamic")
+        self.assertEqual(r_dyn.status_code, 200, r_dyn.text)
+        d_body = r_dyn.json()
+        self.assertEqual(d_body["comparison_model"], "dynamic_unified_incident_playbook")
+        self.assertIsNotNone(d_body["unified_playbook"])
+        self.assertIsNotNone(d_body["unified_conformance"])
+        self.assertTrue(d_body["unified_playbook"]["is_unified_dynamic_playbook"])
+        self.assertGreaterEqual(len(d_body["unified_playbook"]["contributing_playbooks"]), 2)
+        self.assertGreaterEqual(len(d_body["unified_playbook"]["reference_models_used"]), 1)
+        self.assertIn("step_evaluations", d_body["unified_conformance"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -492,6 +492,22 @@ def review_playbook_endpoint(playbook_id: str, version: str, req: PlaybookReview
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@app.get("/api/v1/playbooks/unified/{incident_type}")
+def get_unified_playbook_endpoint(incident_type: str, max_steps: int = 14):
+    """
+    Dynamically synthesizes a Unified Incident-Type Consensus Playbook combining all
+    semantically and taxonomically relevant verbatim institutional playbooks plus
+    matching Reference Catalog models (zero hardcoded per-incident rules).
+    """
+    from backend.app.services.process_mining.unified_playbook_synthesizer import (
+        unified_playbook_synthesizer,
+    )
+    return unified_playbook_synthesizer.synthesize_unified_playbook(
+        incident_type=incident_type,
+        max_unified_steps=max(5, min(max_steps, 24)),
+    )
+
+
 @app.get("/api/v1/playbooks/compare")
 def compare_playbooks_endpoint(
     left_id: str = "PB-PHISH-001",
