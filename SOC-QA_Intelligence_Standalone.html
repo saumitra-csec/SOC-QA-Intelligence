@@ -1240,7 +1240,7 @@
       return bestPh;
     }
 
-    function synthesizeUnifiedPlaybook(attackCat, caseActions = [], maxUnifiedSteps = 14) {
+    function synthesizeUnifiedPlaybook(attackCat, caseActions = [], maxUnifiedSteps = 6) {
       _initUnifiedSynthesizer();
       const normInc = normActionText(attackCat).replace(/\s+/g, '_') || 'general_incident_response';
       const obsText = (caseActions || []).slice(0, 10).map((a) => String(a.activity || '')).filter(Boolean).join(' ').trim();
@@ -1387,51 +1387,57 @@
         });
       });
 
-      // 4. Agglomerative semantic clustering across all candidates
-      const clusters = [];
-      [...rawSteps, ...refObjectives].forEach((cand) => {
-        let bestCl = null, bestSim = 0;
-        clusters.forEach((cl) => {
-          const thresh = cl.phase === cand.phase ? 0.40 : 0.58;
-          let sim = semanticSim(cand.activity, cl.repActivity);
-          for (let k = 0; k < Math.min(cl.members.length, 4); k++) {
-            const ms = semanticSim(cand.activity, cl.members[k].activity);
-            if (ms > sim) sim = ms;
-          }
-          if (sim >= thresh && sim > bestSim) { bestSim = sim; bestCl = cl; }
-        });
-        if (bestCl) {
-          bestCl.members.push(cand);
-          if (bestCl.repIsRef && !cand.is_ref) {
-            bestCl.repActivity = cand.activity;
-            bestCl.repIsRef = false;
-          }
-        } else {
-          clusters.push({ phase: cand.phase, repActivity: cand.activity, repIsRef: cand.is_ref, members: [cand] });
-        }
+      // 4. Condensed Phase-Consolidated SOC-QA Proprietary Standard Synthesis
+      //    Condenses all contributing playbooks + Reference Catalog objectives into one elaborate,
+      //    vendor-agnostic SOC-QA Standard stage per active IR lifecycle phase (5-6 stages, zero hardcoding).
+      const allCands = [...rawSteps, ...refObjectives];
+      const phaseGroups = {};
+      allCands.forEach((cand) => {
+        (phaseGroups[cand.phase] = phaseGroups[cand.phase] || []).push(cand);
+      });
+      const clusters = Object.keys(phaseGroups).map((ph) => {
+        const mems = phaseGroups[ph];
+        const verb = mems.find((m) => !m.is_ref) || mems[0];
+        return { phase: ph, repActivity: verb.activity, repIsRef: verb.is_ref, members: mems };
       });
 
-      // 5. Dynamic compression to <= maxUnifiedSteps (folding merged phrasings into alternatives)
-      while (clusters.length > maxUnifiedSteps) {
-        const phCounts = {};
-        clusters.forEach((cl) => { phCounts[cl.phase] = (phCounts[cl.phase] || 0) + 1; });
-        const hasDupPhase = Object.values(phCounts).some((c) => c > 1);
-        let bestI = -1, bestJ = -1, bestScore = -1;
-        for (let i = 0; i < clusters.length; i++) {
-          for (let j = i + 1; j < clusters.length; j++) {
-            const samePh = clusters[i].phase === clusters[j].phase;
-            if (!samePh && hasDupPhase) continue;
-            const s = semanticSim(clusters[i].repActivity, clusters[j].repActivity) + (samePh ? 0.08 * Math.min(phCounts[clusters[i].phase], 5) : 0);
-            if (s > bestScore) { bestScore = s; bestI = i; bestJ = j; }
-          }
-        }
-        if (bestI < 0) break;
-        clusters[bestI].members.push(...clusters[bestJ].members);
-        clusters.splice(bestJ, 1);
+      // Ensure sparse incident types still yield at least 4 distinct canonical stages when >=4 raw candidates exist
+      const minStages = Math.min(4, allCands.length);
+      while (clusters.length < minStages) {
+        let largest = clusters[0];
+        clusters.forEach((c) => { if (c.members.length > largest.members.length) largest = c; });
+        if (!largest || largest.members.length < 2) break;
+        const sortedM = [...largest.members].sort((a, b) => a.rel_pos - b.rel_pos);
+        const mid = Math.floor(sortedM.length / 2);
+        const leftM = sortedM.slice(0, mid), rightM = sortedM.slice(mid);
+        largest.members = leftM;
+        largest.repActivity = leftM[0].activity;
+        clusters.push({ phase: largest.phase, repActivity: rightM[0].activity, repIsRef: rightM[0].is_ref, members: rightM });
       }
 
-      // 6. Finalize medoid steps, consensus ratios, alternatives, and provenance
+      // Condense micro-phases to <= maxUnifiedSteps using corpus-learned phase centroid affinity + temporal proximity
+      const pCentroids = _UNIFIED_SYNTH_STATE.phaseCentroids || {};
+      while (clusters.length > maxUnifiedSteps) {
+        clusters.sort((a, b) => a.members.length - b.members.length);
+        const smallest = clusters.shift();
+        const smPos = orderScores[smallest.phase] != null ? orderScores[smallest.phase] : 0.5;
+        const smVec = pCentroids[smallest.phase] || {};
+        let target = clusters[0], bestAff = -1;
+        clusters.forEach((c) => {
+          const cPos = orderScores[c.phase] != null ? orderScores[c.phase] : 0.5;
+          const cVec = pCentroids[c.phase] || {};
+          let dot = 0;
+          Object.keys(smVec).forEach((k) => { if (cVec[k]) dot += smVec[k] * cVec[k]; });
+          const prox = 1.0 - Math.min(Math.abs(cPos - smPos), 1.0);
+          const aff = 0.55 * prox + 0.45 * dot;
+          if (aff > bestAff) { bestAff = aff; target = c; }
+        });
+        target.members.push(...smallest.members);
+      }
+
+      // 6. Finalize condensed SOC-QA Standard stages (medoid, elaborate spec, consensus mandatory)
       const totalInst = Math.max(instSet.size, 1);
+      const totalPbs = Math.max(pbMatches.length, 1);
       const finalized = clusters.map((cl) => {
         const mems = cl.members;
         const verbMems = mems.filter((m) => !m.is_ref);
@@ -1439,7 +1445,7 @@
         let medoid = pool[0];
         if (pool.length > 1) {
           let bestAvg = -1;
-          const lim = Math.min(pool.length, 8);
+          const lim = Math.min(pool.length, 10);
           for (let i = 0; i < lim; i++) {
             let sum = 0;
             for (let j = 0; j < lim; j++) sum += semanticSim(pool[i].activity, pool[j].activity);
@@ -1460,16 +1466,31 @@
         const anyMand = mems.some((m) => m.mandatory);
         const phRank = orderScores[cl.phase] != null ? orderScores[cl.phase] : 0.5;
         const medRel = _medianNum(mems.map((m) => m.rel_pos));
+        const consensusRatio = srcInsts.length ? Number((srcInsts.length / totalInst).toFixed(3)) : 0;
+        const pbCov = srcPbs.length / totalPbs;
+
+        let mandStatus = 'conditional';
+        if (totalPbs >= 2) {
+          const isCore = (srcPbs.length >= 2 && pbCov >= 0.45) || consensusRatio >= 0.50;
+          mandStatus = (anyMand && isCore) ? 'mandatory' : 'conditional';
+        } else {
+          mandStatus = anyMand ? 'mandatory' : 'conditional';
+        }
+
+        const phLabel = cl.phase.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
+        const sampleClauses = [medoid.activity, ...alts.slice(0, 3)].join('; ');
+        const elaborateDesc = `SOC-QA Standard ${phLabel} Stage (synthesised across ${srcPbs.length} playbook(s)${refIds.length ? ` and ${refIds.length} reference model(s)` : ''}): ${sampleClauses}.`;
+
         return {
           _sortA: phRank,
           _sortB: medRel,
-          activity: medoid.activity,
-          description: medoid.description || `Unified ${cl.phase} step synthesized from ${mems.length} institutional/reference source(s).`,
+          activity: `${phLabel}: ${medoid.activity}`,
+          description: elaborateDesc,
           phase: cl.phase,
-          mandatory_status: anyMand ? 'mandatory' : 'conditional',
+          mandatory_status: mandStatus,
           evidence_required: evReqs,
-          permitted_alternatives: alts,
-          consensus_ratio: srcInsts.length ? Number((srcInsts.length / totalInst).toFixed(3)) : 0,
+          permitted_alternatives: [medoid.activity, ...alts],
+          consensus_ratio: consensusRatio,
           source_playbooks: srcPbs,
           source_institutions: srcInsts,
           reference_catalog_ids: refIds,
@@ -1482,6 +1503,11 @@
           }))
         };
       }).sort((a, b) => (a._sortA - b._sortA) || (a._sortB - b._sortB));
+      if (finalized.length && !finalized.some((f) => f.mandatory_status === 'mandatory')) {
+        let topF = finalized[0];
+        finalized.forEach((f) => { if (f.source_playbooks.length > topF.source_playbooks.length) topF = f; });
+        topF.mandatory_status = 'mandatory';
+      }
 
       const slugTag = normInc.toUpperCase().replace(/[^A-Z0-9]+/g, '').slice(0, 8) || 'INC';
       const unifiedSteps = finalized.map((f, idx) => {
@@ -1715,7 +1741,7 @@
       if (primary.premature || stqs < 45) { band = 'STQS-1'; label = 'Critical / Premature Closure'; }
       else if (sConf >= 80 && sDoc < 80) { band = 'STQS-3'; label = 'Documentation Gap'; }
       else if (stqs >= 85 && sConf >= 80 && sInv >= 85 && sDoc >= 80) { band = 'STQS-5'; label = 'Exemplary Triage'; }
-      else if (stqs >= 70 && sConf >= 75) { band = 'STQS-4'; label = 'Sound Operational Triage'; }
+      else if (stqs >= 70 && sConf >= 70) { band = 'STQS-4'; label = 'Sound Operational Triage'; }
 
       return { caseObj: c, perPb, primary, unifiedPb, comparisonModel: mode === 'dynamic' ? 'Unified Incident-Type Playbook' : 'Verbatim Institutional Playbooks', sConf, sInv, sDoc, stqs, band, label, reviewQueue: primary.reviewQueue || [] };
     }

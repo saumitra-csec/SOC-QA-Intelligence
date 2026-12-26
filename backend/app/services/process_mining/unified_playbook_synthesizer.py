@@ -413,7 +413,7 @@ class UnifiedPlaybookSynthesizer:
         self,
         incident_type: str,
         observed_activities: Optional[List[str]] = None,
-        max_unified_steps: int = 14,
+        max_unified_steps: int = 6,
     ) -> Dict[str, Any]:
         """
         Synthesizes a Unified Incident-Type Consensus Playbook combining all relevant
@@ -467,66 +467,69 @@ class UnifiedPlaybookSynthesizer:
         ref_objectives = self._extract_reference_objectives([r for r, _, _ in ref_matches])
         all_candidates = raw_steps + ref_objectives
 
-        # 4. Agglomerative Semantic Clustering across contributing playbooks & reference objectives
-        clusters: List[Dict[str, Any]] = []
+        # 4. Condensed Phase-Consolidated SOC-QA Proprietary Standard Synthesis
+        #    Instead of concatenating every agency's steps into a bloated union, condense all
+        #    contributing playbooks + Reference Catalog objectives into one elaborate, vendor-agnostic
+        #    SOC-QA Standard checking stage per active IR lifecycle phase (zero hardcoded rules).
+        phase_groups: Dict[str, List[Dict[str, Any]]] = {}
         for cand in all_candidates:
-            best_cluster = None
-            best_sim = 0.0
-            for cl in clusters:
-                same_phase = cl["phase"] == cand["phase"]
-                threshold = 0.40 if same_phase else 0.58
-                sim_rep = compute_semantic_similarity(cand["activity"], cl["rep_activity"], idf=self._corpus_idf)
-                sim_mem = max(
-                    (compute_semantic_similarity(cand["activity"], m["activity"], idf=self._corpus_idf) for m in cl["members"][:4]),
-                    default=0.0,
-                )
-                sim = max(sim_rep, sim_mem)
-                if sim >= threshold and sim > best_sim:
-                    best_sim = sim
-                    best_cluster = cl
+            ph = cand["phase"]
+            phase_groups.setdefault(ph, []).append(cand)
 
-            if best_cluster is not None:
-                best_cluster["members"].append(cand)
-                if best_cluster["rep_is_ref"] and not cand["is_reference_objective"]:
-                    best_cluster["rep_activity"] = cand["activity"]
-                    best_cluster["rep_is_ref"] = False
-            else:
-                clusters.append(
-                    {
-                        "phase": cand["phase"],
-                        "rep_activity": cand["activity"],
-                        "rep_is_ref": cand["is_reference_objective"],
-                        "members": [cand],
-                    }
-                )
+        clusters: List[Dict[str, Any]] = []
+        for ph, members in phase_groups.items():
+            verb_m = [m for m in members if not m["is_reference_objective"]]
+            rep = verb_m[0] if verb_m else members[0]
+            clusters.append(
+                {
+                    "phase": ph,
+                    "rep_activity": rep["activity"],
+                    "rep_is_ref": rep["is_reference_objective"],
+                    "members": members,
+                }
+            )
 
-        # 5. Dynamic Compression when many playbooks contribute (preserves all merged phrasings as alternatives)
-        while len(clusters) > max_unified_steps:
-            phase_counts = Counter(cl["phase"] for cl in clusters)
-            best_pair = None
-            best_pair_sim = -1.0
-            for i in range(len(clusters)):
-                for j in range(i + 1, len(clusters)):
-                    same_ph = clusters[i]["phase"] == clusters[j]["phase"]
-                    if not same_ph and any(c > 1 for c in phase_counts.values()):
-                        continue
-                    s = compute_semantic_similarity(
-                        clusters[i]["rep_activity"],
-                        clusters[j]["rep_activity"],
-                        idf=self._corpus_idf,
-                    )
-                    score = s + (0.08 * min(phase_counts[clusters[i]["phase"]], 5) if same_ph else 0.0)
-                    if score > best_pair_sim:
-                        best_pair_sim = score
-                        best_pair = (i, j)
-            if best_pair is None:
+        # Ensure sparse incident types still yield at least 4 distinct canonical stages when >=4 raw candidates exist
+        min_stages = min(4, len(all_candidates))
+        while len(clusters) < min_stages:
+            largest = max(clusters, key=lambda c: len(c["members"]))
+            if len(largest["members"]) < 2:
                 break
-            i, j = best_pair
-            clusters[i]["members"].extend(clusters[j]["members"])
-            clusters.pop(j)
+            mems = sorted(largest["members"], key=lambda m: m["rel_pos"])
+            mid = len(mems) // 2
+            left_m, right_m = mems[:mid], mems[mid:]
+            largest["members"] = left_m
+            largest["rep_activity"] = left_m[0]["activity"]
+            clusters.append(
+                {
+                    "phase": largest["phase"],
+                    "rep_activity": right_m[0]["activity"],
+                    "rep_is_ref": right_m[0]["is_reference_objective"],
+                    "members": right_m,
+                }
+            )
 
-        # 6. Finalize each unified cluster (medoid selection, consensus weight, provenance, sorting)
+        # Condense micro-phases into a crisp 5-6 stage proprietary SOC-QA Standard Playbook
+        # by merging the smallest micro-phase into its semantically & temporally closest neighbour phase
+        while len(clusters) > max_unified_steps:
+            clusters.sort(key=lambda c: len(c["members"]))
+            smallest = clusters.pop(0)
+            sm_pos = self._phase_order_scores.get(smallest["phase"], 0.5)
+            sm_cvec = self._phase_centroids.get(smallest["phase"], {})
+
+            def _merge_affinity(c):
+                c_pos = self._phase_order_scores.get(c["phase"], 0.5)
+                c_vec = self._phase_centroids.get(c["phase"], {})
+                dot = sum(v * c_vec.get(k, 0.0) for k, v in sm_cvec.items()) if (sm_cvec and c_vec) else 0.0
+                prox = 1.0 - min(abs(c_pos - sm_pos), 1.0)
+                return 0.55 * prox + 0.45 * dot
+
+            target = max(clusters, key=_merge_affinity)
+            target["members"].extend(smallest["members"])
+
+        # 6. Finalize each condensed SOC-QA Standard stage (medoid, elaborate spec, consensus mandatory)
         total_inst_count = max(len(contributing_institutions_set), 1)
+        total_pb_count = max(len(pb_matches), 1)
         finalized_clusters = []
         for cl in clusters:
             members = cl["members"]
@@ -538,11 +541,11 @@ class UnifiedPlaybookSynthesizer:
             else:
                 best_m = pool[0]
                 best_avg = -1.0
-                for m in pool[:8]:
+                for m in pool[:10]:
                     avg_s = sum(
                         compute_semantic_similarity(m["activity"], other["activity"], idf=self._corpus_idf)
-                        for other in pool[:8]
-                    ) / min(len(pool), 8)
+                        for other in pool[:10]
+                    ) / min(len(pool), 10)
                     if avg_s > best_avg:
                         best_avg = avg_s
                         best_m = m
@@ -561,24 +564,39 @@ class UnifiedPlaybookSynthesizer:
                     alts.append(m["activity"])
 
             ev_reqs = sorted({ev for m in members for ev in (m.get("evidence_required") or []) if ev})
-            any_mandatory = any(m.get("mandatory", False) for m in members)
-            mand_status = "mandatory" if any_mandatory else "conditional"
-
             med_rel_pos = float(statistics.median([m["rel_pos"] for m in members]))
             phase_rank = self._phase_order_scores.get(cl["phase"], 0.5)
             consensus_ratio = round(len(src_insts) / total_inst_count, 3) if src_insts else 0.0
+            pb_coverage = len(src_pbs) / total_pb_count
+
+            # Only cross-institutional consensus stages are mandatory; single-vendor outliers stay optional/recommended
+            any_mandatory = any(m.get("mandatory", False) for m in members)
+            if total_pb_count >= 2:
+                is_core_consensus = (len(src_pbs) >= 2 and pb_coverage >= 0.45) or (consensus_ratio >= 0.50)
+                mand_status = "mandatory" if (any_mandatory and is_core_consensus) else "conditional"
+            else:
+                mand_status = "mandatory" if any_mandatory else "conditional"
+
+            # Build elaborate proprietary SOC-QA standard description summarizing cross-agency & reference objectives
+            phase_label = _humanize_slug(cl["phase"])
+            sample_clauses = [medoid["activity"]] + alts[:3]
+            elaborate_desc = (
+                f"SOC-QA Standard {phase_label} Stage (synthesised across {len(src_pbs)} playbook(s)"
+                + (f" and {len(ref_ids)} reference model(s)" if ref_ids else "")
+                + f"): {'; '.join(sample_clauses)}."
+            )
 
             finalized_clusters.append(
                 {
                     "_sort_key": (phase_rank, med_rel_pos),
-                    "activity": medoid["activity"],
-                    "step_name": medoid["activity"],
-                    "description": medoid["description"] or f"Unified {cl['phase']} step synthesized from {len(members)} institutional/reference source(s).",
+                    "activity": f"{phase_label}: {medoid['activity']}",
+                    "step_name": f"{phase_label}: {medoid['activity']}",
+                    "description": elaborate_desc,
                     "phase": cl["phase"],
                     "mandatory": mand_status == "mandatory",
                     "mandatory_status": mand_status,
                     "evidence_required": ev_reqs,
-                    "permitted_alternatives": alts,
+                    "permitted_alternatives": [medoid["activity"]] + alts,
                     "consensus_ratio": consensus_ratio,
                     "source_playbooks": src_pbs,
                     "source_institutions": src_insts,
@@ -595,6 +613,12 @@ class UnifiedPlaybookSynthesizer:
                     ],
                 }
             )
+
+        # Guarantee at least 1 mandatory stage if all phases had split coverage
+        if finalized_clusters and not any(fc["mandatory"] for fc in finalized_clusters):
+            top_fc = max(finalized_clusters, key=lambda x: len(x["source_playbooks"]))
+            top_fc["mandatory"] = True
+            top_fc["mandatory_status"] = "mandatory"
 
         finalized_clusters.sort(key=lambda x: x["_sort_key"])
 
