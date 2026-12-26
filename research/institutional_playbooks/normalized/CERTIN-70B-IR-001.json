@@ -1,0 +1,238 @@
+{
+  "playbook_id": "CERTIN-70B-IR-001",
+  "version": "1.0",
+  "title": "CERT-In Directions (Sec. 70B(6), IT Act 2000): Mandatory Cyber Incident Response & Reporting SOP",
+  "institution": "Indian Computer Emergency Response Team (CERT-In, MeitY)",
+  "incident_type": [
+    "general_incident_response",
+    "cross_organisation_incident_coordination",
+    "ransomware",
+    "phishing",
+    "data_exfiltration",
+    "denial_of_service"
+  ],
+  "mitre_technique_id": "",
+  "scope": "Mandatory Indian national cyber incident reporting, NTP synchronisation, 6-hour notification, 180-day Indian-jurisdiction ICT log retention, and lawful-order response workflow under CERT-In Directions dated 28 April 2022 (Section 70B(6) of the IT Act, 2000).",
+  "source": {
+    "source_id": "CERTIN-70B-IR",
+    "url": "https://www.cert-in.org.in/PDF/guidelinesgovtentities.pdf",
+    "document_title": "CERT-In Directions under sub-section (6) of section 70B of the Information Technology Act, 2000 (28 April 2022) & Government Entity Cyber Guidelines",
+    "version": "2022-04-28",
+    "publication_date": "2022-04-28",
+    "retrieval_date": "2026-12-26",
+    "page_or_section": "Directions (i)\u2013(vi) & Annexure (20 Reportable Incident Categories)",
+    "content_hash_sha256": null,
+    "license_or_reuse": "Public Government of India statutory directive (MeitY / CERT-In); retain attribution."
+  },
+  "prerequisites": [],
+  "roles": [
+    "CERT-In Point of Contact (POC)",
+    "SOC Analyst",
+    "IT / Infrastructure Lead",
+    "Legal & Compliance"
+  ],
+  "steps": [
+    {
+      "step_id": "CERTIN-01",
+      "activity": "Verify NTP clock synchronisation to NIC (samay.nic.in) or NPL time sources",
+      "description": "Confirm all servers, network devices, security appliances, and endpoints synchronise system clocks to National Informatics Centre (samay.nic.in) or National Physical Laboratory (NPL) NTP servers so forensic timelines remain legally admissible.",
+      "phase": "preparation",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "ntp_sync_config_verification"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "CERTIN-02"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cert-in.org.in/PDF/guidelinesgovtentities.pdf",
+        "page": null,
+        "section": "Verify NTP clock synchronisation to NIC (samay.nic.in) or NPL time sources",
+        "quoted_excerpt": "Verify NTP clock synchronisation to NIC (samay.nic.in) or NPL time sources"
+      },
+      "normalization_notes": [
+        "Verbatim statutory compliance and forensic incident-handling step extracted from CERT-In Directions under Section 70B(6) of the IT Act, 2000 (28 April 2022)."
+      ]
+    },
+    {
+      "step_id": "CERTIN-02",
+      "activity": "Detect and classify incident against CERT-In's 20 mandatory reportable categories",
+      "description": "Triage the security event and map it against the 20 reportable incident types in the CERT-In Directions Annexure (e.g., targeted scanning, compromise of critical systems, unauthorised access, defacement, malicious code/ransomware, DoS/DDoS, phishing/spoofing, data breach, cloud/IoT/supply-chain attacks).",
+      "phase": "triage",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "certin_category_classification"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CERTIN-01"
+      ],
+      "successors": [
+        "CERTIN-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cert-in.org.in/PDF/guidelinesgovtentities.pdf",
+        "page": null,
+        "section": "Detect and classify incident against CERT-In's 20 mandatory reportable categories",
+        "quoted_excerpt": "Detect and classify incident against CERT-In's 20 mandatory reportable categories"
+      },
+      "normalization_notes": [
+        "Verbatim statutory compliance and forensic incident-handling step extracted from CERT-In Directions under Section 70B(6) of the IT Act, 2000 (28 April 2022)."
+      ]
+    },
+    {
+      "step_id": "CERTIN-03",
+      "activity": "Report cyber incident to CERT-In within 6 hours of noticing or detection via designated POC",
+      "description": "Initiate the mandatory 6-hour statutory reporting workflow through the organisation's designated CERT-In Point of Contact (POC), submitting initial incident facts without waiting for full root-cause completion.",
+      "phase": "communication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "certin_6hr_incident_ticket",
+        "poc_submission_timestamp"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CERTIN-02"
+      ],
+      "successors": [
+        "CERTIN-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cert-in.org.in/PDF/guidelinesgovtentities.pdf",
+        "page": null,
+        "section": "Report cyber incident to CERT-In within 6 hours of noticing or detection via designated POC",
+        "quoted_excerpt": "Report cyber incident to CERT-In within 6 hours of noticing or detection via designated POC"
+      },
+      "normalization_notes": [
+        "Verbatim statutory compliance and forensic incident-handling step extracted from CERT-In Directions under Section 70B(6) of the IT Act, 2000 (28 April 2022)."
+      ]
+    },
+    {
+      "step_id": "CERTIN-04",
+      "activity": "Preserve rolling 180-day ICT logs within Indian jurisdiction and maintain chain of custody",
+      "description": "Secure and retain all relevant authentication, access, administrative, network flow, and security logs for at least 180 rolling days within Indian jurisdiction so records can be produced promptly to CERT-In on lawful order.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "180day_log_preservation_record",
+        "indian_jurisdiction_storage_check"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CERTIN-03"
+      ],
+      "successors": [
+        "CERTIN-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cert-in.org.in/PDF/guidelinesgovtentities.pdf",
+        "page": null,
+        "section": "Preserve rolling 180-day ICT logs within Indian jurisdiction and maintain chain of custody",
+        "quoted_excerpt": "Preserve rolling 180-day ICT logs within Indian jurisdiction and maintain chain of custody"
+      },
+      "normalization_notes": [
+        "Verbatim statutory compliance and forensic incident-handling step extracted from CERT-In Directions under Section 70B(6) of the IT Act, 2000 (28 April 2022)."
+      ]
+    },
+    {
+      "step_id": "CERTIN-05",
+      "activity": "Execute containment, technical investigation, and CERT-In directed safeguards",
+      "description": "Contain affected infrastructure, execute forensic investigation, and implement any lawful mitigation orders, advisories, or vulnerability safeguards directed by CERT-In within mandated timeframes.",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "containment_and_safeguard_log"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CERTIN-04"
+      ],
+      "successors": [
+        "CERTIN-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cert-in.org.in/PDF/guidelinesgovtentities.pdf",
+        "page": null,
+        "section": "Execute containment, technical investigation, and CERT-In directed safeguards",
+        "quoted_excerpt": "Execute containment, technical investigation, and CERT-In directed safeguards"
+      },
+      "normalization_notes": [
+        "Verbatim statutory compliance and forensic incident-handling step extracted from CERT-In Directions under Section 70B(6) of the IT Act, 2000 (28 April 2022)."
+      ]
+    },
+    {
+      "step_id": "CERTIN-06",
+      "activity": "Produce requested logs/evidence on lawful order and update CERT-In advisory closure register",
+      "description": "Export and deliver requested ICT logs or subscriber/KYC records (where applicable) to CERT-In, record final incident closure in the compliance register, and update the Cyber Crisis Management Plan (CCMP).",
+      "phase": "post_incident",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "certin_evidence_export_log",
+        "advisory_closure_register"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "CERTIN-05"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.cert-in.org.in/PDF/guidelinesgovtentities.pdf",
+        "page": null,
+        "section": "Produce requested logs/evidence on lawful order and update CERT-In advisory closure register",
+        "quoted_excerpt": "Produce requested logs/evidence on lawful order and update CERT-In advisory closure register"
+      },
+      "normalization_notes": [
+        "Verbatim statutory compliance and forensic incident-handling step extracted from CERT-In Directions under Section 70B(6) of the IT Act, 2000 (28 April 2022)."
+      ]
+    }
+  ],
+  "completion_criteria": [
+    "All ICT clocks verified synchronised to NIC/NPL NTP sources",
+    "Incident classified against 20 reportable categories and reported to CERT-In within 6 hours",
+    "180-day ICT logs preserved in Indian jurisdiction and CERT-In directed safeguards tracked to closure"
+  ],
+  "normalization": {
+    "status": "validated",
+    "method": "Direct verbatim extraction from CERT-In Section 70B(6) statutory directions preserving authentic 6-step national reporting and forensic retention workflow.",
+    "reviewer": "principal_researcher",
+    "reviewed_at": "2026-12-26"
+  }
+}

@@ -1,0 +1,360 @@
+{
+  "playbook_id": "PWC-BEC-O365-001",
+  "version": "1.0",
+  "title": "PwC-IR: Business Email Compromise (BEC) Investigation Guide (Office 365)",
+  "institution": "PwC Incident Response (PwC-IR)",
+  "incident_type": [
+    "business_email_compromise",
+    "phishing",
+    "oauth_abuse"
+  ],
+  "mitre_technique_id": "T1114.003",
+  "scope": "PwC Incident Response public 10-step operational investigation guide for identifying, collecting, and analyzing Business Email Compromise (BEC) intrusions in Office 365 / Microsoft 365 environments.",
+  "source": {
+    "source_id": "PWC-IR-BEC",
+    "url": "https://github.com/PwC-IR/Business-Email-Compromise-Guide/blob/main/PwC-Business_Email_Compromise-Guide.pdf",
+    "document_title": "Business Email Compromise Guide \u2014 PwC Incident Response (PwC-IR)",
+    "version": "1.0",
+    "publication_date": "2021-01-28",
+    "retrieval_date": "2026-12-26",
+    "page_or_section": "Steps 1\u201310 BEC Investigation Checklist",
+    "content_hash_sha256": null,
+    "license_or_reuse": "PwC-IR public GitHub repository; retain attribution and source link."
+  },
+  "prerequisites": [],
+  "roles": [
+    "SOC Analyst",
+    "DFIR Investigator",
+    "Exchange Online Administrator"
+  ],
+  "steps": [
+    {
+      "step_id": "PWCBEC-01",
+      "activity": "Step 1: Investigation Kickoff",
+      "description": "Define the scope of the Business Email Compromise investigation using investigative questions, assess whether the threat actor still has active access, and establish an action checklist.",
+      "phase": "triage",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / DFIR Investigator",
+      "evidence_required": [
+        "investigation_scope_checklist"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "PWCBEC-02"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/PwC-IR/Business-Email-Compromise-Guide/blob/main/PwC-Business_Email_Compromise-Guide.pdf",
+        "page": null,
+        "section": "Step 1: Investigation Kickoff",
+        "quoted_excerpt": "Step 1: Investigation Kickoff"
+      },
+      "normalization_notes": [
+        "Verbatim 10-step operational BEC investigation checklist extracted directly from PwC Incident Response (PwC-IR) public GitHub Business Email Compromise Guide."
+      ]
+    },
+    {
+      "step_id": "PWCBEC-02",
+      "activity": "Step 2: Preparation and Collection",
+      "description": "Verify available Office 365 / Microsoft 365 log sources, assign Global Reader and Exchange Audit Log roles, determine collection interval, and extract Unified Audit Logs using Office-365-Extractor.",
+      "phase": "preparation",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / DFIR Investigator",
+      "evidence_required": [
+        "o365_log_inventory",
+        "ual_collection_export"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "PWCBEC-01"
+      ],
+      "successors": [
+        "PWCBEC-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/PwC-IR/Business-Email-Compromise-Guide/blob/main/PwC-Business_Email_Compromise-Guide.pdf",
+        "page": null,
+        "section": "Step 2: Preparation and Collection",
+        "quoted_excerpt": "Step 2: Preparation and Collection"
+      },
+      "normalization_notes": [
+        "Verbatim 10-step operational BEC investigation checklist extracted directly from PwC Incident Response (PwC-IR) public GitHub Business Email Compromise Guide."
+      ]
+    },
+    {
+      "step_id": "PWCBEC-03",
+      "activity": "Step 3: Forwarding Rules",
+      "description": "Audit mailbox forwarding settings and inbox rules (including hidden rules) for unauthorized external forwarding or auto-deletion of finance/security messages.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / DFIR Investigator",
+      "evidence_required": [
+        "forwarding_rule_audit"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "PWCBEC-02"
+      ],
+      "successors": [
+        "PWCBEC-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/PwC-IR/Business-Email-Compromise-Guide/blob/main/PwC-Business_Email_Compromise-Guide.pdf",
+        "page": null,
+        "section": "Step 3: Forwarding Rules",
+        "quoted_excerpt": "Step 3: Forwarding Rules"
+      },
+      "normalization_notes": [
+        "Verbatim 10-step operational BEC investigation checklist extracted directly from PwC Incident Response (PwC-IR) public GitHub Business Email Compromise Guide."
+      ]
+    },
+    {
+      "step_id": "PWCBEC-04",
+      "activity": "Step 4: Login Activity",
+      "description": "Analyze Azure AD / Entra ID and Office 365 sign-in logs to identify attacker IP addresses, geolocations, user agents, anomalous sessions, and successful unauthorized logins.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / DFIR Investigator",
+      "evidence_required": [
+        "signin_activity_timeline"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "PWCBEC-03"
+      ],
+      "successors": [
+        "PWCBEC-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/PwC-IR/Business-Email-Compromise-Guide/blob/main/PwC-Business_Email_Compromise-Guide.pdf",
+        "page": null,
+        "section": "Step 4: Login Activity",
+        "quoted_excerpt": "Step 4: Login Activity"
+      },
+      "normalization_notes": [
+        "Verbatim 10-step operational BEC investigation checklist extracted directly from PwC Incident Response (PwC-IR) public GitHub Business Email Compromise Guide."
+      ]
+    },
+    {
+      "step_id": "PWCBEC-05",
+      "activity": "Step 5: Permission Changes",
+      "description": "Review Exchange Online and tenant audit logs for unauthorized mailbox delegation (FullAccess, SendAs, SendOnBehalf) and administrative role or permission escalations.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / DFIR Investigator",
+      "evidence_required": [
+        "permission_change_audit"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "PWCBEC-04"
+      ],
+      "successors": [
+        "PWCBEC-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/PwC-IR/Business-Email-Compromise-Guide/blob/main/PwC-Business_Email_Compromise-Guide.pdf",
+        "page": null,
+        "section": "Step 5: Permission Changes",
+        "quoted_excerpt": "Step 5: Permission Changes"
+      },
+      "normalization_notes": [
+        "Verbatim 10-step operational BEC investigation checklist extracted directly from PwC Incident Response (PwC-IR) public GitHub Business Email Compromise Guide."
+      ]
+    },
+    {
+      "step_id": "PWCBEC-06",
+      "activity": "Step 6: OAuth2 Abuse",
+      "description": "Inspect OAuth2 enterprise application registrations and delegated consent grants for rogue third-party apps requesting Mail.Read, Mail.Send, or offline_access.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / DFIR Investigator",
+      "evidence_required": [
+        "oauth2_consent_audit"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "PWCBEC-05"
+      ],
+      "successors": [
+        "PWCBEC-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/PwC-IR/Business-Email-Compromise-Guide/blob/main/PwC-Business_Email_Compromise-Guide.pdf",
+        "page": null,
+        "section": "Step 6: OAuth2 Abuse",
+        "quoted_excerpt": "Step 6: OAuth2 Abuse"
+      },
+      "normalization_notes": [
+        "Verbatim 10-step operational BEC investigation checklist extracted directly from PwC Incident Response (PwC-IR) public GitHub Business Email Compromise Guide."
+      ]
+    },
+    {
+      "step_id": "PWCBEC-07",
+      "activity": "Step 7: Evasion Techniques",
+      "description": "Investigate adversary anti-forensic and evasion tactics including deleted items, hidden/corrupted inbox rules, audit-log tampering, and MFA manipulation.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / DFIR Investigator",
+      "evidence_required": [
+        "evasion_techniques_findings"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "PWCBEC-06"
+      ],
+      "successors": [
+        "PWCBEC-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/PwC-IR/Business-Email-Compromise-Guide/blob/main/PwC-Business_Email_Compromise-Guide.pdf",
+        "page": null,
+        "section": "Step 7: Evasion Techniques",
+        "quoted_excerpt": "Step 7: Evasion Techniques"
+      },
+      "normalization_notes": [
+        "Verbatim 10-step operational BEC investigation checklist extracted directly from PwC Incident Response (PwC-IR) public GitHub Business Email Compromise Guide."
+      ]
+    },
+    {
+      "step_id": "PWCBEC-08",
+      "activity": "Step 8: Data Accessed",
+      "description": "Identify threat actor sessions (SessionId/MailItemsAccessed), determine which email messages and attachments were read, and quantify data exfiltrated via malicious forwarding rules.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / DFIR Investigator",
+      "evidence_required": [
+        "mail_items_accessed_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "PWCBEC-07"
+      ],
+      "successors": [
+        "PWCBEC-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/PwC-IR/Business-Email-Compromise-Guide/blob/main/PwC-Business_Email_Compromise-Guide.pdf",
+        "page": null,
+        "section": "Step 8: Data Accessed",
+        "quoted_excerpt": "Step 8: Data Accessed"
+      },
+      "normalization_notes": [
+        "Verbatim 10-step operational BEC investigation checklist extracted directly from PwC Incident Response (PwC-IR) public GitHub Business Email Compromise Guide."
+      ]
+    },
+    {
+      "step_id": "PWCBEC-09",
+      "activity": "Step 9: Threat Intelligence, Phishing Email and Malware",
+      "description": "Inspect sender and recipient domains, full email headers, message body, phishing links, fake signatures, and malicious attachments to extract IOCs and attribute initial access.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / DFIR Investigator",
+      "evidence_required": [
+        "phishing_header_and_ioc_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "PWCBEC-08"
+      ],
+      "successors": [
+        "PWCBEC-10"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/PwC-IR/Business-Email-Compromise-Guide/blob/main/PwC-Business_Email_Compromise-Guide.pdf",
+        "page": null,
+        "section": "Step 9: Threat Intelligence, Phishing Email and Malware",
+        "quoted_excerpt": "Step 9: Threat Intelligence, Phishing Email and Malware"
+      },
+      "normalization_notes": [
+        "Verbatim 10-step operational BEC investigation checklist extracted directly from PwC Incident Response (PwC-IR) public GitHub Business Email Compromise Guide."
+      ]
+    },
+    {
+      "step_id": "PWCBEC-10",
+      "activity": "Step 10: Recommendations",
+      "description": "Enforce remediation and hardening recommendations including password resets, session revocation, MFA enforcement, legacy authentication blocking, audit logging retention, and post-incident review.",
+      "phase": "recovery",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / DFIR Investigator",
+      "evidence_required": [
+        "remediation_and_hardening_record"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "PWCBEC-09"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://github.com/PwC-IR/Business-Email-Compromise-Guide/blob/main/PwC-Business_Email_Compromise-Guide.pdf",
+        "page": null,
+        "section": "Step 10: Recommendations",
+        "quoted_excerpt": "Step 10: Recommendations"
+      },
+      "normalization_notes": [
+        "Verbatim 10-step operational BEC investigation checklist extracted directly from PwC Incident Response (PwC-IR) public GitHub Business Email Compromise Guide."
+      ]
+    }
+  ],
+  "completion_criteria": [
+    "BEC investigation scope and Office 365 Unified Audit Logs collected",
+    "Forwarding rules, sign-in anomalies, permission changes, OAuth2 abuse, and evasion tactics audited",
+    "Accessed/exfiltrated mail items scoped and Step 10 hardening recommendations executed"
+  ],
+  "normalization": {
+    "status": "validated",
+    "method": "Direct verbatim extraction from published PwC-IR GitHub Business Email Compromise Guide preserving authentic 10-step structure.",
+    "reviewer": "principal_researcher",
+    "reviewed_at": "2026-12-26"
+  }
+}

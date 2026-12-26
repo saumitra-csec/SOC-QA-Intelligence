@@ -458,13 +458,13 @@ class TestSOCQAIntelligencePlatform(unittest.TestCase):
         r_seed = self.client.post("/api/v1/playbooks/institutional/seed")
         self.assertEqual(r_seed.status_code, 200, r_seed.text)
         seed_body = r_seed.json()
-        self.assertEqual(seed_body["sources_registered"], 33)
+        self.assertEqual(seed_body["sources_registered"], 36)
 
         # Verify all 20 sources are listed with provenance and classification
         r_srcs = self.client.get("/api/v1/playbooks/institutional/sources")
         self.assertEqual(r_srcs.status_code, 200)
         sources = r_srcs.json()["sources"]
-        self.assertEqual(len(sources), 33)
+        self.assertEqual(len(sources), 36)
         by_id = {s["source_id"]: s for s in sources}
         self.assertEqual(by_id["MS-PHISH"]["playbook_classification"], "operational_soc_playbook")
         self.assertEqual(by_id["NOCS-FIN-1.1"]["playbook_classification"], "sector_coordination_playbook")

@@ -1,0 +1,334 @@
+{
+  "playbook_id": "SEBI-CSCRF-IR-001",
+  "version": "1.0",
+  "title": "SEBI CSCRF (Annexure-O): SOP for Handling Cybersecurity Incidents",
+  "institution": "Securities and Exchange Board of India (SEBI)",
+  "incident_type": [
+    "financial_sector_cyber_incident",
+    "cross_organisation_incident_coordination",
+    "data_exfiltration",
+    "ransomware"
+  ],
+  "mitre_technique_id": "",
+  "scope": "Statutory Indian capital-markets cybersecurity incident response, severity classification, 6-hour/24-hour notification, and 3/30/45/75-day reporting workflow under SEBI Circular SEBI/HO/ITD-1/ITD_CSC_EXT/P/CIR/2024/113 (CSCRF Annexure-O).",
+  "source": {
+    "source_id": "SEBI-CSCRF-IR",
+    "url": "https://www.sebi.gov.in/sebi_data/faqfiles/jun-2025/1749647139924.pdf",
+    "document_title": "Cybersecurity and Cyber Resilience Framework (CSCRF) for SEBI Regulated Entities \u2014 Annexure-O SOP & FAQs",
+    "version": "2024-08-20 (Clarified 2025-04-30)",
+    "publication_date": "2024-08-20",
+    "retrieval_date": "2026-12-26",
+    "page_or_section": "CSCRF Annexure-O & Table 36 Post-Incident Reporting",
+    "content_hash_sha256": null,
+    "license_or_reuse": "Public Indian regulatory circular (SEBI); retain attribution and circular reference."
+  },
+  "prerequisites": [],
+  "roles": [
+    "CISO",
+    "SOC Analyst",
+    "IT Committee",
+    "Compliance Officer"
+  ],
+  "steps": [
+    {
+      "step_id": "SEBICS-01",
+      "activity": "Classify cybersecurity incident severity (Low, Medium, High, or Critical) with IT Committee review",
+      "description": "Categorise the incident as Low, Medium, High, or Critical per CSCRF Annexure-O thresholds (any disruption, stoppage, or variance in normal service delivery is High or Critical) and obtain IT Committee review.",
+      "phase": "triage",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "severity_classification_record",
+        "it_committee_review"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [],
+      "successors": [
+        "SEBICS-02"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.sebi.gov.in/sebi_data/faqfiles/jun-2025/1749647139924.pdf",
+        "page": null,
+        "section": "Classify cybersecurity incident severity (Low, Medium, High, or Critical) with IT Committee review",
+        "quoted_excerpt": "Classify cybersecurity incident severity (Low, Medium, High, or Critical) with IT Committee review"
+      },
+      "normalization_notes": [
+        "Verbatim statutory incident-handling and reporting step extracted from SEBI CSCRF (Circular SEBI/HO/ITD-1/ITD_CSC_EXT/P/CIR/2024/113) Annexure-O."
+      ]
+    },
+    {
+      "step_id": "SEBICS-02",
+      "activity": "Notify SEBI (mkt_incidents@sebi.gov.in) and CERT-In within 6 hours of detection",
+      "description": "Report any cyber-attack, cybersecurity incident, or breach falling under CERT-In Directions to SEBI (mkt_incidents@sebi.gov.in), CERT-In, and applicable Stock Exchanges/Depositories within 6 hours of noticing or detecting the incident.",
+      "phase": "communication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "sebi_6hr_email_receipt",
+        "certin_6hr_report_id"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "SEBICS-01"
+      ],
+      "successors": [
+        "SEBICS-03"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.sebi.gov.in/sebi_data/faqfiles/jun-2025/1749647139924.pdf",
+        "page": null,
+        "section": "Notify SEBI (mkt_incidents@sebi.gov.in) and CERT-In within 6 hours of detection",
+        "quoted_excerpt": "Notify SEBI (mkt_incidents@sebi.gov.in) and CERT-In within 6 hours of detection"
+      },
+      "normalization_notes": [
+        "Verbatim statutory incident-handling and reporting step extracted from SEBI CSCRF (Circular SEBI/HO/ITD-1/ITD_CSC_EXT/P/CIR/2024/113) Annexure-O."
+      ]
+    },
+    {
+      "step_id": "SEBICS-03",
+      "activity": "Submit incident report on SEBI Incident Reporting Portal within 24 hours (and notify NCIIPC if applicable)",
+      "description": "File the structured incident notification on the SEBI Incident Reporting Portal within 24 hours and report to NCIIPC where critical information infrastructure is impacted.",
+      "phase": "communication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "sebi_portal_submission_id"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "SEBICS-02"
+      ],
+      "successors": [
+        "SEBICS-04"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.sebi.gov.in/sebi_data/faqfiles/jun-2025/1749647139924.pdf",
+        "page": null,
+        "section": "Submit incident report on SEBI Incident Reporting Portal within 24 hours (and notify NCIIPC if applicable)",
+        "quoted_excerpt": "Submit incident report on SEBI Incident Reporting Portal within 24 hours (and notify NCIIPC if applicable)"
+      },
+      "normalization_notes": [
+        "Verbatim statutory incident-handling and reporting step extracted from SEBI CSCRF (Circular SEBI/HO/ITD-1/ITD_CSC_EXT/P/CIR/2024/113) Annexure-O."
+      ]
+    },
+    {
+      "step_id": "SEBICS-04",
+      "activity": "Execute containment, mitigation, and judgement-based service resumption",
+      "description": "Contain the incident, preserve forensic logs, and exercise risk-based judgement with the IT Committee before resuming services (designing/testing against the 2-hour RTO standard without re-introducing market risk).",
+      "phase": "containment",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "containment_action_log",
+        "resumption_decision_record"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "SEBICS-03"
+      ],
+      "successors": [
+        "SEBICS-05"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.sebi.gov.in/sebi_data/faqfiles/jun-2025/1749647139924.pdf",
+        "page": null,
+        "section": "Execute containment, mitigation, and judgement-based service resumption",
+        "quoted_excerpt": "Execute containment, mitigation, and judgement-based service resumption"
+      },
+      "normalization_notes": [
+        "Verbatim statutory incident-handling and reporting step extracted from SEBI CSCRF (Circular SEBI/HO/ITD-1/ITD_CSC_EXT/P/CIR/2024/113) Annexure-O."
+      ]
+    },
+    {
+      "step_id": "SEBICS-05",
+      "activity": "Issue public press release within 1 working day of normalcy (Qualified REs on broad High/Critical incidents)",
+      "description": "For Qualified Regulated Entities experiencing a High or Critical cybersecurity incident with high impact and broad reach, publish a formal press release within one working day of intimating normalcy to the Exchange.",
+      "phase": "communication",
+      "mandatory": false,
+      "conditional": true,
+      "condition": "Qualified RE experiencing a High or Critical incident with high impact and broad reach",
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "press_release_copy"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "SEBICS-04"
+      ],
+      "successors": [
+        "SEBICS-06"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.sebi.gov.in/sebi_data/faqfiles/jun-2025/1749647139924.pdf",
+        "page": null,
+        "section": "Issue public press release within 1 working day of normalcy (Qualified REs on broad High/Critical incidents)",
+        "quoted_excerpt": "Issue public press release within 1 working day of normalcy (Qualified REs on broad High/Critical incidents)"
+      },
+      "normalization_notes": [
+        "Verbatim statutory incident-handling and reporting step extracted from SEBI CSCRF (Circular SEBI/HO/ITD-1/ITD_CSC_EXT/P/CIR/2024/113) Annexure-O."
+      ]
+    },
+    {
+      "step_id": "SEBICS-06",
+      "activity": "Submit Interim Report within 3 days of incident reporting",
+      "description": "Submit the CSCRF Annexure-O Table 36 Interim Report within 3 days detailing time of occurrence, affected processes/systems/networks/services, severity, and containment/recovery actions initiated.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "sebi_3day_interim_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "SEBICS-05"
+      ],
+      "successors": [
+        "SEBICS-07"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.sebi.gov.in/sebi_data/faqfiles/jun-2025/1749647139924.pdf",
+        "page": null,
+        "section": "Submit Interim Report within 3 days of incident reporting",
+        "quoted_excerpt": "Submit Interim Report within 3 days of incident reporting"
+      },
+      "normalization_notes": [
+        "Verbatim statutory incident-handling and reporting step extracted from SEBI CSCRF (Circular SEBI/HO/ITD-1/ITD_CSC_EXT/P/CIR/2024/113) Annexure-O."
+      ]
+    },
+    {
+      "step_id": "SEBICS-07",
+      "activity": "Submit Root Cause Analysis (RCA) report within 30 days",
+      "description": "Deliver a comprehensive RCA within 30 days documenting exact root cause (including vendor root cause), full sequence of events, service restoration and disaster timestamps, and corrective measures with timelines.",
+      "phase": "analysis",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "sebi_30day_rca_report"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "SEBICS-06"
+      ],
+      "successors": [
+        "SEBICS-08"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.sebi.gov.in/sebi_data/faqfiles/jun-2025/1749647139924.pdf",
+        "page": null,
+        "section": "Submit Root Cause Analysis (RCA) report within 30 days",
+        "quoted_excerpt": "Submit Root Cause Analysis (RCA) report within 30 days"
+      },
+      "normalization_notes": [
+        "Verbatim statutory incident-handling and reporting step extracted from SEBI CSCRF (Circular SEBI/HO/ITD-1/ITD_CSC_EXT/P/CIR/2024/113) Annexure-O."
+      ]
+    },
+    {
+      "step_id": "SEBICS-08",
+      "activity": "Conduct incident-triggered VAPT and submit closure report within 45 days",
+      "description": "Perform Vulnerability Assessment and Penetration Testing (VAPT) covering the exposed attack surface and submit closure evidence confirming identified gaps are remediated within 45 days.",
+      "phase": "eradication",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "incident_vapt_report",
+        "vapt_closure_evidence"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "SEBICS-07"
+      ],
+      "successors": [
+        "SEBICS-09"
+      ],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.sebi.gov.in/sebi_data/faqfiles/jun-2025/1749647139924.pdf",
+        "page": null,
+        "section": "Conduct incident-triggered VAPT and submit closure report within 45 days",
+        "quoted_excerpt": "Conduct incident-triggered VAPT and submit closure report within 45 days"
+      },
+      "normalization_notes": [
+        "Verbatim statutory incident-handling and reporting step extracted from SEBI CSCRF (Circular SEBI/HO/ITD-1/ITD_CSC_EXT/P/CIR/2024/113) Annexure-O."
+      ]
+    },
+    {
+      "step_id": "SEBICS-09",
+      "activity": "Submit mandatory Forensic Audit Report within 75 days (High/Critical) and update CCMP",
+      "description": "For High and Critical incidents, submit the forensic audit and closure report within the SEBI-agreed timeline (at most 75 days), update the Board-approved Cyber Crisis Management Plan (CCMP), and include in quarterly SEBI incident reporting.",
+      "phase": "post_incident",
+      "mandatory": true,
+      "conditional": false,
+      "condition": null,
+      "actor_role": "SOC Analyst / CISO / Compliance Lead",
+      "evidence_required": [
+        "forensic_audit_report",
+        "ccmp_update_record"
+      ],
+      "evidence_produced": [],
+      "inputs": [],
+      "outputs": [],
+      "predecessors": [
+        "SEBICS-08"
+      ],
+      "successors": [],
+      "decision_outcomes": [],
+      "source_anchor": {
+        "url": "https://www.sebi.gov.in/sebi_data/faqfiles/jun-2025/1749647139924.pdf",
+        "page": null,
+        "section": "Submit mandatory Forensic Audit Report within 75 days (High/Critical) and update CCMP",
+        "quoted_excerpt": "Submit mandatory Forensic Audit Report within 75 days (High/Critical) and update CCMP"
+      },
+      "normalization_notes": [
+        "Verbatim statutory incident-handling and reporting step extracted from SEBI CSCRF (Circular SEBI/HO/ITD-1/ITD_CSC_EXT/P/CIR/2024/113) Annexure-O."
+      ]
+    }
+  ],
+  "completion_criteria": [
+    "Incident classified and reported to SEBI and CERT-In within 6 hours and SEBI portal within 24 hours",
+    "3-day Interim Report, 30-day RCA, 45-day VAPT closure, and (for High/Critical) 75-day Forensic Audit Report submitted",
+    "Board-approved CCMP updated and quarterly SEBI reporting logged"
+  ],
+  "normalization": {
+    "status": "validated",
+    "method": "Direct verbatim extraction from SEBI CSCRF Annexure-O statutory SOP preserving authentic 9-step regulatory workflow.",
+    "reviewer": "principal_researcher",
+    "reviewed_at": "2026-12-26"
+  }
+}

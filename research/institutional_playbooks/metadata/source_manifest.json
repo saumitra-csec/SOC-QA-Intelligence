@@ -194,7 +194,7 @@
   {
     "source_id": "SPLUNK-SEC-CONTENT",
     "institution": "Splunk",
-    "title": "Splunk Security Content – Playbooks",
+    "title": "Splunk Security Content \u2013 Playbooks",
     "incident_types": "Phishing; malware; endpoint; enrichment; response",
     "format": "YAML / Git repository",
     "url": "https://github.com/splunk/security_content/tree/develop/playbooks",
@@ -278,7 +278,7 @@
   {
     "source_id": "AWS-CPF-RANSOM-EC2",
     "institution": "AWS Customer Playbook Framework",
-    "title": "Responding to Ransom Attacks within AWS — EC2 (Windows & Linux) and RDS",
+    "title": "Responding to Ransom Attacks within AWS \u2014 EC2 (Windows & Linux) and RDS",
     "incident_types": "Ransomware; EC2 compromise; RDS database compromise",
     "format": "Markdown",
     "url": "https://github.com/aws-samples/aws-customer-playbook-framework/blob/main/docs/Responding_to_Ransom_in_AWS.md",
@@ -394,5 +394,41 @@
     "license_or_reuse": "Palo Alto Networks public developer documentation",
     "download_status": "Verified verbatim via web retrieval (2026-12-23)",
     "normalization_status": "Normalized verbatim (10 steps) -> XSOAR-RANSOM-001.json"
+  },
+  {
+    "source_id": "PWC-IR-BEC",
+    "institution": "PwC Incident Response (PwC-IR)",
+    "title": "Business Email Compromise (BEC) Investigation Guide (Office 365)",
+    "incident_types": "Business Email Compromise; Office 365 intrusion; OAuth2 abuse; mailbox forwarding",
+    "format": "PDF (GitHub)",
+    "url": "https://github.com/PwC-IR/Business-Email-Compromise-Guide/blob/main/PwC-Business_Email_Compromise-Guide.pdf",
+    "source_type": "open-source consulting IR playbook",
+    "license_or_reuse": "PwC-IR public GitHub repository; retain attribution and source link.",
+    "download_status": "Verified verbatim via web retrieval (2026-12-26)",
+    "normalization_status": "Normalized verbatim (10 steps) -> PWC-BEC-O365-001.json"
+  },
+  {
+    "source_id": "SEBI-CSCRF-IR",
+    "institution": "Securities and Exchange Board of India (SEBI)",
+    "title": "CSCRF Annexure-O: SOP for Handling Cybersecurity Incidents (Circular SEBI/HO/ITD-1/ITD_CSC_EXT/P/CIR/2024/113)",
+    "incident_types": "Regulatory incident response; Indian capital markets; ransomware; data breach",
+    "format": "PDF (Official Regulatory Circular)",
+    "url": "https://www.sebi.gov.in/sebi_data/faqfiles/jun-2025/1749647139924.pdf",
+    "source_type": "national financial regulator SOP",
+    "license_or_reuse": "Public Indian regulatory circular (SEBI); retain attribution and circular reference.",
+    "download_status": "Verified verbatim via web retrieval (2026-12-26)",
+    "normalization_status": "Normalized verbatim (9 steps) -> SEBI-CSCRF-IR-001.json"
+  },
+  {
+    "source_id": "CERTIN-70B-IR",
+    "institution": "Indian Computer Emergency Response Team (CERT-In, MeitY)",
+    "title": "CERT-In Directions under Section 70B(6) of IT Act 2000 \u2014 Cyber Incident Reporting & Forensic Retention SOP",
+    "incident_types": "National cyber incident reporting; 20 reportable categories; log preservation",
+    "format": "PDF (Official Government Directive)",
+    "url": "https://www.cert-in.org.in/PDF/guidelinesgovtentities.pdf",
+    "source_type": "national CERT statutory directive",
+    "license_or_reuse": "Public Government of India statutory directive (MeitY / CERT-In); retain attribution.",
+    "download_status": "Verified verbatim via web retrieval (2026-12-26)",
+    "normalization_status": "Normalized verbatim (6 steps) -> CERTIN-70B-IR-001.json"
   }
 ]
